@@ -944,6 +944,7 @@ function rebuild(){
     else if(id==='removed')S.removed=d.map||{};
     else if(id==='appts')S.appts=d.map||{};
     else if(id==='custs')S.custs=d.map||{};
+    else if(id==='chk')S.chk=d.map||{};
     else if(id==='lastchg')S.lastchg=d;
     else if(id.startsWith('lastup_'))S.lastup[id.slice(7)]=d;
   }
@@ -1688,7 +1689,7 @@ function openCustomer(name){
       '<div class="tile"'+dr(()=>openList(name+' · sales','',inv.filter(i=>i.it==='sale')))+'><div class="lbl">Sales</div><div class="v num">'+fmt(sa)+'</div></div>'+
       '<div class="tile"'+dr(()=>openList(name+' · returns','',inv.filter(i=>i.it==='return')))+'><div class="lbl">Returns</div><div class="v num" style="color:var(--ret)">'+(re?'−':'')+fmt(re)+'</div></div>'+
     '</div>'+
-    '<div class="actions">'+(due.length?'<button class="btn pri" id="cRecv">Receive payment</button>':'')+'<button class="btn ghost" id="cNewI">'+I('fileText')+'New sale</button><button class="btn ghost" id="cNewR">'+I('undo')+'New return</button><button class="btn ghost" id="cRen">'+I('edit')+'Rename or merge</button><button class="btn ghost" id="cHide">'+I(hid?'eye':'eyeOff')+(hid?'Show customer':'Hide customer')+'</button><button class="btn" id="cClose">Close</button></div><div id="cHideC"></div>'+
+    '<div class="actions">'+(due.length?'<button class="btn pri" id="cRecv">Receive payment</button>':'')+'<button class="btn ghost" id="cNewI">'+I('fileText')+'New sale</button><button class="btn ghost" id="cNewR">'+I('undo')+'New return</button>'+(()=>{const c=chkOf(name)||chkFromReceipt(rec.find(x=>x.check));return c?'<button class="btn ghost" id="cChk">'+I('check')+'Checked invoices PDF</button>':''})()+'<button class="btn ghost" id="cRen">'+I('edit')+'Rename or merge</button><button class="btn ghost" id="cHide">'+I(hid?'eye':'eyeOff')+(hid?'Show customer':'Hide customer')+'</button><button class="btn" id="cClose">Close</button></div><div id="cHideC"></div>'+
     (due.length?'<div class="lbl">Unpaid invoices</div><div class="card" style="padding:4px 14px">'+due.sort((a,b)=>invDate(a).localeCompare(invDate(b))).slice(0,200).map(invLine).join('')+'</div>':'')+
     (cdr.length?'<div class="lbl">Drafts waiting for approval</div><div class="card" style="padding:4px 14px">'+cdr.map(moneyRow).join('')+'</div>':'')+
     (rec.length?'<div class="lbl">Receipts</div><div class="card" style="padding:4px 14px">'+rec.slice(0,100).map(moneyRow).join('')+'</div>':'')+
@@ -1696,7 +1697,7 @@ function openCustomer(name){
   ()=>{$('cClose').onclick=closeSheet;if($('cRecv'))$('cRecv').onclick=()=>openReceive([],name);$('cNewI').onclick=()=>openNewInvoice(name,'sale',()=>openCustomer(name));$('cNewR').onclick=()=>openNewInvoice(name,'return',()=>openCustomer(name));
     $('cPdf').onclick=async()=>{$('cPdf').classList.add('busy');await sendStatement(name,'pdf');if($('cPdf'))$('cPdf').classList.remove('busy')};
     $('cXls').onclick=async()=>{$('cXls').classList.add('busy');await sendStatement(name,'xls');if($('cXls'))$('cXls').classList.remove('busy')};
-    $('cRen').onclick=()=>openRename(name,()=>openCustomer(name));
+    $('cRen').onclick=()=>openRename(name,()=>openCustomer(name));if($('cChk'))$('cChk').onclick=()=>exportChk(name,chkOf(name)||chkFromReceipt(rec.find(x=>x.check)));
     $('cPh').onclick=()=>openPhone(name,()=>openCustomer(name));
     $('cWa').onclick=()=>openWaChoice(name);
     $('cRg').onclick=()=>openRegionPick([name],()=>openCustomer(name));
@@ -2406,7 +2407,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 54 · 28 Nov 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 55 · 29 Nov 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
@@ -2434,7 +2435,7 @@ function photoIds(docs){const ids=new Set();const add=p=>{if(p&&(p.lid||p.id))id
 function openBackup(){
   const lb=S.meta&&S.meta.lastBackup;
   const nInv=Object.keys(S.known).length,nRec=S.money.length,nIss=Object.values(S.issues||{}).filter(x=>x&&!x.res).length,nPh=photoIds(Store.cache).length;
-  openSheet('<h2>Data backup</h2><p class="vsub">Save a complete copy of PAKTAW to your phone, and restore it any time. <span style="opacity:.7">· PAKTAW v54</span></p>'+
+  openSheet('<h2>Data backup</h2><p class="vsub">Save a complete copy of PAKTAW to your phone, and restore it any time. <span style="opacity:.7">· PAKTAW v55</span></p>'+
     '<div class="bkstat"><div><b class="num">'+nInv+'</b><span>invoices</span></div><div><b class="num">'+nRec+'</b><span>receipts</span></div><div><b class="num">'+nIss+'</b><span>issues</span></div><div><b class="num">'+nPh+'</b><span>photos</span></div></div>'+
     '<div class="bkcard"><div class="chead"><span class="mic g">'+SVG_SAFE+'</span><div class="grow"><b>Back up now</b><div class="hint" style="margin:0">'+(lb?'Last backup: '+esc(new Date(lb).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'You haven’t made a backup yet')+'</div></div></div>'+
       '<label class="chk"><input type="checkbox" id="bPh" checked> Include receipt photos and logo <span class="hint" style="margin:0">(bigger file)</span></label>'+
@@ -2689,7 +2690,8 @@ async function approveDraft(id){const x=S.moneyAll.find(m=>m.id===id);if(!x||x.s
   try{const rec=Object.assign({},x,{status:'approved',approvedAt:Date.now()});delete rec.id;await Store.put(id,rec);
     if(rec.inv&&rec.inv.length)await setPaid(rec.inv,false);if(rec.amount>0)await clearPromise(rec.cu,rec.amount);
     closeSheet();rebuild();toast('Receipt '+(rec.no||'')+' approved');openReceipt(id)}catch(e){toast('Couldn’t approve. Try again.')}}
-function matchModel(name,list,match,mm){const C=S.company||{};
+function matchModel(name,list,match,mm,o){o=o||{};const C=S.company||{};
+  if(o.onlyChecked)list=list.filter(i=>match[i.k]);
   const rows=list.slice().sort((a,b)=>(a.it===b.it?0:a.it==='sale'?-1:1)||invDate(a).localeCompare(invDate(b)));
   const st=k=>match[k]==='ok'?'Matches':match[k]==='bad'?'Does not match':'To check';
   const ok=rows.filter(i=>match[i.k]==='ok'),bad=rows.filter(i=>match[i.k]==='bad');
@@ -2698,7 +2700,14 @@ function matchModel(name,list,match,mm){const C=S.company||{};
     {type:'table',title:'Invoices',sub:rows.length+' invoices',cols:[{t:'Invoice',w:1.2,b:1},{t:'Type',w:1},{t:'Date',w:1.4},{t:'Amount',w:1.6,r:1},{t:'Status',w:1.5},{t:'Note',w:3}],
       rows:rows.map(i=>[(i.it==='return'?'R-':'')+i.n,i.it==='return'?'Return':'Sale',niceDate(invDate(i)),signed(i),st(i.k),mm[i.k]?(mm[i.k].cat||'')+(mm[i.k].note?': '+mm[i.k].note:'')+(mm[i.k].amt!=null?' (customer: '+fmt(mm[i.k].amt)+')':''):'']),
       foot:['Net total','','',rows.reduce((s,i)=>s+signed(i),0),'','']}];
-  return {title:'Invoice matching list',meta:[name,'As of '+niceDate(today()),C.rep?'Prepared by '+C.rep:''].filter(Boolean),company:C,blocks}}
+  return {title:o.onlyChecked?'Invoices checked with customer':'Invoice matching list',meta:[name,o.at?'Checked '+niceDate(iso(new Date(o.at))):'As of '+niceDate(today()),C.rep?'Prepared by '+C.rep:''].filter(Boolean),company:C,blocks}}
+/* saved "check with customer" for a customer: kept until a receipt is saved, so closing the app does not lose it */
+const chkOf=n=>(S.chk||{})[cuKey(n)]||null;
+async function putChk(n,v){const map=Object.assign({},S.chk||{});const k=cuKey(n);if(v)map[k]=v;else{if(!map[k])return;delete map[k]}S.chk=map;await Store.put('chk',{map,at:Date.now()})}
+function chkFromReceipt(x){return x&&x.check?{cu:x.cu,ok:x.check.ok||[],bad:x.check.bad||[],at:x.at||Date.now(),rc:x.no}:null}
+async function exportChk(name,c){if(!c)return;const match={},mm={};(c.ok||[]).forEach(k=>match[k]='ok');(c.bad||[]).forEach(b=>{match[b.k]='bad';mm[b.k]={cat:b.cat,note:b.note,amt:b.amt}});
+  const list=Object.keys(match).map(k=>S.known[k]?invView(S.known[k]):null).filter(Boolean);if(!list.length){toast('No checked invoices found.');return}
+  toast('Building PDF…');try{await savePdf(matchModel(name,list,match,mm,{onlyChecked:true,at:c.at}),'Checked_'+name.replace(/[^A-Za-z0-9؀-ۿ]+/g,'_')+'_'+today())}catch(x){toast('Export failed. Try again.')}}
 function openNewInvoice(cu,it,back){let typ=it||'sale',file=null;
   openSheet('<h2 id="nTitle">'+(typ==='return'?'New return':'New sale')+'</h2><p class="hint">Add a sales or returned invoice by hand. When the company statement later lists the same number, it replaces this one automatically.</p>'+
     '<div class="field"><span class="lbl">Type</span><div class="seg" id="nType"><button type="button" data-v="sale" aria-pressed="'+(typ==='sale')+'">Sale</button><button type="button" data-v="return" aria-pressed="'+(typ==='return')+'">Return</button></div></div>'+
@@ -2731,7 +2740,7 @@ function openReceive(preKeys,cuName,editId){
    '<div class="field"><label class="lbl" for="fCu">Customer</label><input class="inp" id="fCu" value="'+esc(cu)+'" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type part of the name"><div class="sugg" id="fSug" hidden></div></div>'+
    '<div class="field"><div class="chead"><span class="lbl">Invoices to settle</span><span class="grow"></span><button type="button" class="btn sm ghost" id="fMatchT">'+I('check')+'Check with customer</button></div>'+
    '<div class="pkbar"><input class="inp" id="fFind" placeholder="Invoice no…" autocomplete="off" inputmode="search"><div class="seg" id="fTypeF"><button type="button" data-v="all" aria-pressed="true">All</button><button type="button" data-v="sale" aria-pressed="false">Sales</button><button type="button" data-v="return" aria-pressed="false">Returns</button><button type="button" data-v="od" aria-pressed="false">'+OD()+'+</button></div></div>'+
-   '<div class="pkhead" id="fPkHead"></div><div class="pick big" id="fPick"></div>'+
+   '<div class="pkhead" id="fPkHead"></div><div class="pick big" id="fPick"></div><button type="button" class="btn ghost" id="fMatchPdf" hidden style="margin-top:8px;width:100%">'+XICON+'PDF of checked invoices</button>'+
    '<button type="button" class="addret" id="fRetBtn">'+I('plus')+'<span>Add a returned (or sales) invoice now</span></button><div class="retbox" id="fRet" hidden>'+
    '<div class="seg" id="frType"><button type="button" data-v="return" aria-pressed="true">Return</button><button type="button" data-v="sale" aria-pressed="false">Sale</button></div>'+
    '<div class="grid2"><div class="field"><label class="lbl" for="frNo">Return no. (optional)</label><input class="inp num" id="frNo" inputmode="numeric" placeholder="e.g. 3901"></div><div class="field"><label class="lbl" for="frAmt">Amount</label><input class="inp num" id="frAmt" inputmode="decimal" placeholder="0"></div></div>'+
@@ -2780,7 +2789,18 @@ function openReceive(preKeys,cuName,editId){
       sales.forEach(i=>{const a=i.a||0,dk=iDiscAmt(i),eff=a-dk;if(pool>=eff-0.5){full.push(i.k);pool-=eff}else if(pool>0.5){part[i.k]=Math.round((pool+dk)*100)/100;pool=0}else untouched.push(i.k)});
       return {full,part,untouched,over:Math.round(pool*100)/100,isPart:Object.keys(part).length>0||untouched.length>0,amt,t}};
     let flagOpen=null;
-    const pick=()=>{const list=listFor();const _ps=$('fPick').scrollTop,_ss=$('sheet').scrollTop;
+    let chkFor=ed?'__ed':null,chkLast='',chkT=null;
+    const syncChk=()=>{if(ed)return;const name=exactCu();if(name===chkFor)return;chkFor=name;
+      Object.keys(match).forEach(k=>delete match[k]);Object.keys(mm).forEach(k=>delete mm[k]);matchOn=false;
+      const c=name?chkOf(name):null;chkLast=c?JSON.stringify({ok:c.ok,bad:c.bad,on:c.on}):'';if(!c)return;
+      const have=new Set(inv.map(i=>i.k));let n=0;
+      (c.ok||[]).forEach(k=>{if(have.has(k)){match[k]='ok';chosen.add(k);n++}});(c.bad||[]).forEach(b=>{if(have.has(b.k)){match[b.k]='bad';mm[b.k]={cat:b.cat,note:b.note||'',amt:b.amt};n++}});
+      if(n){matchOn=c.on!==false;amtTouched=false;toast('Check with customer restored · '+n+' invoice'+(n>1?'s':'')+' ('+niceDate(iso(new Date(c.at)))+')')}};
+    const saveChk=()=>{if(ed)return;const name=exactCu();if(!name||name!==chkFor)return;
+      const ok=Object.keys(match).filter(k=>match[k]==='ok'),bad=Object.keys(match).filter(k=>match[k]==='bad').map(k=>Object.assign({k,n:(inv.find(i=>i.k===k)||{}).n||''},mm[k]||{}));
+      const v=ok.length||bad.length?{ok,bad,on:matchOn}:null;const j=v?JSON.stringify(v):'';if(j===chkLast)return;chkLast=j;
+      clearTimeout(chkT);chkT=setTimeout(()=>{putChk(name,v?Object.assign({cu:name,at:Date.now()},v):null).catch(()=>toast('Couldn’t save the check. It is still on screen.'))},400)};
+    const pick=()=>{syncChk();const list=listFor();const _ps=$('fPick').scrollTop,_ss=$('sheet').scrollTop;
       requestAnimationFrame(()=>{$('fPick').scrollTop=_ps;$('sheet').scrollTop=_ss});
       $('fPick').innerHTML=list.length?list.map(i=>{const iss=issOf(i.k);const ms=match[i.k];const dft=draftOf(i.k);const age=i.it==='sale'?ageOf(i):0;
         const left=matchOn?'<span class="mbtns"><button type="button" class="mb ok'+(ms==='ok'?' on':'')+'" data-mok="'+i.k+'" aria-label="Matches">✓</button><button type="button" class="mb bad'+(ms==='bad'?' on':'')+'" data-mbad="'+i.k+'" aria-label="Does not match">✕</button></span>':'<input type="checkbox" value="'+i.k+'"'+(chosen.has(i.k)?' checked':'')+'>';
@@ -2809,7 +2829,9 @@ function openReceive(preKeys,cuName,editId){
        $('fPkHead').innerHTML=all.length?'<span class="pkc"><b>'+all.length+'</b> invoices · <b>'+nSel+'</b> selected'+(matchOn?' · <span class="okc">✓ '+ok+'</span> · <span class="badc">✕ '+bad+'</span> · '+(all.length-ok-bad)+' to check':'')+'</span><span class="pkq">'+
          (matchOn?'<button type="button" class="chipbtn" data-q="allok">All match</button>':'<button type="button" class="chipbtn" data-q="all">'+(L.length&&L.every(i=>chosen.has(i.k))?'Clear':'Select all')+'</button><button type="button" class="chipbtn" data-q="sale">All sales</button><button type="button" class="chipbtn" data-q="return">All returns</button>')+
          '<button type="button" class="chipbtn" data-q="list">'+I('fileText')+'Matching list PDF</button></span>':''}
-      $('fMatchT').classList.toggle('on',matchOn)};
+      $('fMatchT').classList.toggle('on',matchOn);
+      {const nc=Object.keys(match).length;$('fMatchPdf').hidden=!nc;if(nc)$('fMatchPdf').innerHTML=XICON+'PDF of checked invoices · '+nc}
+      saveChk()};
     $('fAmt').addEventListener('input',()=>{amtTouched=true;calc()});
     const laterUI=()=>{const on=$('fLater').checked;$('fNowF').hidden=!on;document.querySelector('label[for="fAmt"]').textContent=on?'Agreed amount':'Amount received';
       const ag=toNum($('fAmt').value)||0,now=toNum($('fNow').value)||0;$('fNowH').innerHTML=on&&ag?'Balance to pay later: <b class="num">'+fmt(Math.max(0,ag-now))+'</b>':''};
@@ -2854,6 +2876,8 @@ function openReceive(preKeys,cuName,editId){
       else if(q==='allok'){l.forEach(i=>{if(match[i.k]!=='bad'){match[i.k]='ok';chosen.add(i.k)}})}
       else if(q==='list'){const name=exactCu()||$('fCu').value.trim();if(!name){toast('Pick the customer first.');return}b.classList.add('busy');(async()=>{try{await savePdf(matchModel(name,custAll(),match,mm),'Matching_'+name.replace(/[^A-Za-z0-9]+/g,'_')+'_'+today())}catch(x){toast('Export failed. Try again.')}b.classList.remove('busy')})();return}
       if(!ed)amtTouched=false;pick()});
+    $('fMatchPdf').onclick=async()=>{const name=exactCu()||$('fCu').value.trim();if(!name){toast('Pick the customer first.');return}const b=$('fMatchPdf');b.disabled=true;
+      try{await savePdf(matchModel(name,custAll(),match,mm,{onlyChecked:true,at:Date.now()}),'Checked_'+name.replace(/[^A-Za-z0-9؀-ۿ]+/g,'_')+'_'+today())}catch(x){toast('Export failed. Try again.')}b.disabled=false};
     $('fPick').addEventListener('click',async e=>{
       const okb=e.target.closest('[data-mok]');if(okb){e.preventDefault();const k=okb.dataset.mok;if(match[k]==='ok'){delete match[k];chosen.delete(k)}else{match[k]='ok';delete mm[k];chosen.add(k)}matchOpen=null;if(!ed)amtTouched=false;pick();return}
       const bdb=e.target.closest('[data-mbad]');if(bdb){e.preventDefault();const k=bdb.dataset.mbad;if(match[k]==='bad'&&matchOpen!==k){delete match[k];delete mm[k];matchOpen=null}else{match[k]='bad';chosen.delete(k);delete idisc[k];matchOpen=k}if(!ed)amtTouched=false;pick();return}
@@ -2930,6 +2954,7 @@ function openReceive(preKeys,cuName,editId){
         if(approve&&rec.inv.length)await setPaid(rec.inv,false);
         if(approve&&(!ed||ed.status==='draft')&&rec.amount>0)await clearPromise(name,rec.amount);
         const bad=rec.check?rec.check.bad:[];for(const b of bad){try{await setIssue([b.k],o=>({cat:b.cat||'Price difference',note:(b.note||'Customer does not agree with this invoice')+(b.amt!=null?' · customer’s amount '+fmt(b.amt):''),amt:b.amt!=null?b.amt:null,at:o&&!o.res?o.at:Date.now(),res:null,photo:o&&o.photo||null}))}catch(x){}}
+        if(!ed){clearTimeout(chkT);try{await putChk(name,null)}catch(x){}}
         closeSheet();S.sel.clear();rebuild();toast((approve?'Receipt ':'Draft ')+rec.no+(approve?(ed?' updated':' approved'):' saved · not counted until approved')+(bad.length?' · '+bad.length+' issue'+(bad.length>1?'s':'')+' created':''));openReceipt(id);
       }catch(e){reset();err('Couldn’t save. Check your connection and try again.')}
     };
@@ -2963,8 +2988,8 @@ function openReceipt(id){
    (phs(x).length?'<div class="field"><span class="lbl">Manual receipt photo'+(phs(x).length>1?'s · '+phs(x).length:'')+'</span>'+phs(x).map((p,i)=>'<a href="'+esc(imgSrc(p))+'" target="_blank" rel="noopener"><img class="rphoto" src="'+esc(imgSrc(p))+'" alt="Photo '+(i+1)+' of manual receipt '+esc(x.manual||'')+'"></a>').join('')+'</div>':'<p class="hint" style="margin:0">No photo attached.</p>')+
    (x.status==='draft'?'<div class="draftbar">'+I('edit')+'<span><b>Draft</b> · not counted and invoices stay unpaid until you approve it.</span><button type="button" class="btn sm pri" id="rApprove">'+I('check')+'Approve</button></div>':'')+
    (x.check&&x.check.bad&&x.check.bad.length?'<div class="limwarn near">'+I('alert')+'<span><b>'+x.check.bad.length+' invoice'+(x.check.bad.length>1?'s':'')+' did not match</b> and became issues: '+x.check.bad.map(b=>'#'+esc(b.n)).join(', ')+'</span></div>':'')+
-   '<div class="actions"><button class="btn ghost danger" data-del="'+esc(x.id)+'">Delete receipt</button><button class="btn ghost" id="rEdit">'+I('edit')+'Edit</button><button class="btn ghost" id="rPdf">'+XICON+'Export</button><button class="btn" id="rClose">Close</button></div>',
-  ()=>{$('rClose').onclick=closeSheet;$('rEdit').onclick=()=>openReceive([],'',id);if($('rApprove'))$('rApprove').onclick=()=>approveDraft(id);$('rPdf').onclick=()=>makePdf({receipt:x,back:()=>openReceipt(id)});
+   '<div class="actions"><button class="btn ghost danger" data-del="'+esc(x.id)+'">Delete receipt</button><button class="btn ghost" id="rEdit">'+I('edit')+'Edit</button><button class="btn ghost" id="rPdf">'+XICON+'Export</button>'+(x.check?'<button class="btn ghost" id="rChk">'+I('check')+'Checked invoices PDF</button>':'')+'<button class="btn" id="rClose">Close</button></div>',
+  ()=>{$('rClose').onclick=closeSheet;$('rEdit').onclick=()=>openReceive([],'',id);if($('rApprove'))$('rApprove').onclick=()=>approveDraft(id);$('rPdf').onclick=()=>makePdf({receipt:x,back:()=>openReceipt(id)});if($('rChk'))$('rChk').onclick=()=>exportChk(x.cu,chkFromReceipt(x));
     if($('chOk'))$('chOk').onclick=()=>setCheque(id,'cleared');
     if($('chBad'))$('chBad').onclick=()=>{$('chConf').innerHTML='<div class="restore"><b>Mark cheque '+esc(ch.no)+' as bounced?</b><span class="hint" style="margin:0">'+((x.inv||[]).length+Object.keys(x.part||{}).length)+' invoice(s) become unpaid again and '+fmt(x.amount)+' is taken out of received money.</span><button class="btn danger" id="chBadYes">Yes, it bounced</button></div>';$('chBadYes').onclick=()=>setCheque(id,'bounced')};
     if($('chUndo'))$('chUndo').onclick=()=>setCheque(id,'pending')});
