@@ -1839,7 +1839,7 @@ function PaktawPdf(PDFLib){
   const {PDFDocument,StandardFonts,rgb}=PDFLib;
   const hex=h=>{h=(h||'#0a4c3d').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return rgb(((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255)};
   const mix=(c,t)=>rgb(c.red+(1-c.red)*t,c.green+(1-c.green)*t,c.blue+(1-c.blue)*t);
-  const PINK=rgb(.99,.9,.9),RED_SOFT=rgb(.985,.885,.865),RED_BG=rgb(1,.972,.965),INK=rgb(.07,.12,.1),MUTED=rgb(.40,.46,.43),LINE=rgb(.86,.89,.88),RED=rgb(.74,.24,.17),AMBER=rgb(.65,.42,.03),WHITE=rgb(1,1,1),ZEBRA=rgb(.965,.973,.969);
+  const PINK=rgb(.99,.9,.9),RED_SOFT=rgb(.985,.885,.865),RED_BG=rgb(1,.972,.965),INK=rgb(.07,.12,.1),MUTED=rgb(.40,.46,.43),LINE=rgb(.86,.89,.88),RED=rgb(.74,.24,.17),AMBER=rgb(.65,.42,.03),WHITE=rgb(1,1,1),GREEN=rgb(.12,.6,.32),ZEBRA=rgb(.965,.973,.969);
   const AR_RE=/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
   const clean=v=>String(v==null?'':v).replace(/[\u2212\u2013\u2014]/g,'-').replace(/\u00b7/g,'-').replace(/[\u2018\u2019]/g,"'").replace(/[\u201c\u201d]/g,'"').replace(/\u2026/g,'...').replace(/[^\x20-\x7E\u00A0-\u00FF\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF\u200C\u200D]/g,'').replace(/\s+/g,' ').trim();
   const latinOnly=t=>t.replace(/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF\u200C\u200D]+/g,'').replace(/\s+/g,' ').trim();
@@ -1928,6 +1928,7 @@ function PaktawPdf(PDFLib){
           if(c.pill&&row.hl&&!isFoot&&cells[j][0]){const t=cells[j][0],ps=fs-.6,pw=tw(t,B,ps)+12,ph=fs+5;const px=c.r?x+c.px-pad-pw:x+pad,py=y-13.4;
             rect(px+ph/2,py,pw-ph,ph,{color:RED_SOFT});page.drawEllipse({x:px+ph/2,y:py+ph/2,xScale:ph/2,yScale:ph/2,color:RED_SOFT});page.drawEllipse({x:px+pw-ph/2,y:py+ph/2,xScale:ph/2,yScale:ph/2,color:RED_SOFT});
             text(t,px+pw/2,y-10,{size:ps,bold:1,color:RED,align:'center'});x+=c.px;return}
+          if(c.mark&&!isFoot){const m=String(v||'');if(m==='✓'||m==='✗'){const sz=12,bx=x+(c.px-sz)/2,by=y-14.5;const ok=m==='✓';rect(bx,by,sz,sz,{color:ok?GREEN:RED});if(ok){page.drawLine({start:{x:bx+2.8,y:by+6.2},end:{x:bx+5.1,y:by+3.6},thickness:1.6,color:WHITE});page.drawLine({start:{x:bx+5.1,y:by+3.6},end:{x:bx+9.4,y:by+8.8},thickness:1.6,color:WHITE})}else{page.drawLine({start:{x:bx+3.2,y:by+3.2},end:{x:bx+8.8,y:by+8.8},thickness:1.6,color:WHITE});page.drawLine({start:{x:bx+3.2,y:by+8.8},end:{x:bx+8.8,y:by+3.2},thickness:1.6,color:WHITE})}}x+=c.px;return}
           const hot=row.hl&&c.hot&&!isFoot;cells[j].forEach((ln,k)=>text(ln,c.r?x+c.px-pad:x+pad,y-10-k*lh,{size:fs,bold:isFoot||c.b||hot,color:neg||hot?RED:c.muted?MUTED:INK,align:c.r?'right':'left',maxW:c.px-2*pad}));x+=c.px});
         y-=h};
       if(!rows.length){ensure(20);text(opt.empty||'Nothing to show.',M+pad,y-11,{size:8.5,color:MUTED});y-=20}
@@ -2407,7 +2408,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 55 · 29 Nov 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 56 · 30 Nov 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
@@ -2435,7 +2436,7 @@ function photoIds(docs){const ids=new Set();const add=p=>{if(p&&(p.lid||p.id))id
 function openBackup(){
   const lb=S.meta&&S.meta.lastBackup;
   const nInv=Object.keys(S.known).length,nRec=S.money.length,nIss=Object.values(S.issues||{}).filter(x=>x&&!x.res).length,nPh=photoIds(Store.cache).length;
-  openSheet('<h2>Data backup</h2><p class="vsub">Save a complete copy of PAKTAW to your phone, and restore it any time. <span style="opacity:.7">· PAKTAW v55</span></p>'+
+  openSheet('<h2>Data backup</h2><p class="vsub">Save a complete copy of PAKTAW to your phone, and restore it any time. <span style="opacity:.7">· PAKTAW v56</span></p>'+
     '<div class="bkstat"><div><b class="num">'+nInv+'</b><span>invoices</span></div><div><b class="num">'+nRec+'</b><span>receipts</span></div><div><b class="num">'+nIss+'</b><span>issues</span></div><div><b class="num">'+nPh+'</b><span>photos</span></div></div>'+
     '<div class="bkcard"><div class="chead"><span class="mic g">'+SVG_SAFE+'</span><div class="grow"><b>Back up now</b><div class="hint" style="margin:0">'+(lb?'Last backup: '+esc(new Date(lb).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'You haven’t made a backup yet')+'</div></div></div>'+
       '<label class="chk"><input type="checkbox" id="bPh" checked> Include receipt photos and logo <span class="hint" style="margin:0">(bigger file)</span></label>'+
@@ -2695,11 +2696,11 @@ function matchModel(name,list,match,mm,o){o=o||{};const C=S.company||{};
   const rows=list.slice().sort((a,b)=>(a.it===b.it?0:a.it==='sale'?-1:1)||invDate(a).localeCompare(invDate(b)));
   const st=k=>match[k]==='ok'?'Matches':match[k]==='bad'?'Does not match':'To check';
   const ok=rows.filter(i=>match[i.k]==='ok'),bad=rows.filter(i=>match[i.k]==='bad');
-  const blocks=[{type:'text',body:'Please check each invoice below against your own records. Invoices marked "Matches" are settled with this payment; any that do not match are sent to the company to be checked and corrected.'},
+  const blocks=[{type:'text',body:'Please check each invoice below against your own records. Invoices marked "Matches" (green tick) are settled with this payment; any that do not match (red cross, red row) are sent to the company to be checked and corrected.'},
     {type:'kv',cols:4,items:[['Invoices',String(rows.length)],['Matches',String(ok.length)],['Does not match',String(bad.length),bad.length?'neg':''],['Net of matched',ok.reduce((s,i)=>s+signed(i),0),'brand']]},
-    {type:'table',title:'Invoices',sub:rows.length+' invoices',cols:[{t:'Invoice',w:1.2,b:1},{t:'Type',w:1},{t:'Date',w:1.4},{t:'Amount',w:1.6,r:1},{t:'Status',w:1.5},{t:'Note',w:3}],
-      rows:rows.map(i=>[(i.it==='return'?'R-':'')+i.n,i.it==='return'?'Return':'Sale',niceDate(invDate(i)),signed(i),st(i.k),mm[i.k]?(mm[i.k].cat||'')+(mm[i.k].note?': '+mm[i.k].note:'')+(mm[i.k].amt!=null?' (customer: '+fmt(mm[i.k].amt)+')':''):'']),
-      foot:['Net total','','',rows.reduce((s,i)=>s+signed(i),0),'','']}];
+    {type:'table',title:'Invoices',sub:rows.length+' invoices',cols:[{t:'',w:.5,mark:1},{t:'Invoice',w:1.2,b:1},{t:'Type',w:1},{t:'Date',w:1.4},{t:'Amount',w:1.6,r:1},{t:'Status',w:1.5,hot:1},{t:'Note',w:3}],
+      rows:rows.map(i=>{const r=[match[i.k]==='ok'?'✓':match[i.k]==='bad'?'✗':'',(i.it==='return'?'R-':'')+i.n,i.it==='return'?'Return':'Sale',niceDate(invDate(i)),signed(i),st(i.k),mm[i.k]?(mm[i.k].cat||'')+(mm[i.k].note?': '+mm[i.k].note:'')+(mm[i.k].amt!=null?' (customer: '+fmt(mm[i.k].amt)+')':''):''];if(match[i.k]==='bad')r.hl=1;return r}),
+      foot:['','Net total','','',rows.reduce((s,i)=>s+signed(i),0),'','']}];
   return {title:o.onlyChecked?'Invoices checked with customer':'Invoice matching list',meta:[name,o.at?'Checked '+niceDate(iso(new Date(o.at))):'As of '+niceDate(today()),C.rep?'Prepared by '+C.rep:''].filter(Boolean),company:C,blocks}}
 /* saved "check with customer" for a customer: kept until a receipt is saved, so closing the app does not lose it */
 const chkOf=n=>(S.chk||{})[cuKey(n)]||null;
