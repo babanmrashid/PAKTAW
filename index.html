@@ -1325,6 +1325,8 @@ async function setPaid(keys,undo){
   }
 }
 const signed=i=>i.a==null?0:(i.it==='return'?-i.a:i.a);
+/* the invoice's note / description column from the statement (Note, البيان, ملاحظات …) */
+function noteOf(i){const h=i.h||[];const j=h.findIndex(x=>/^notes?$|البيان|ملاحظ|^item|desc/i.test(String(x).trim()));if(j<0||j===i.ai)return '';const v=String((i.c||[])[j]||'').trim();return v==='Added by hand'?'':v}
 const invDate=i=>i.d||(i.t?iso(new Date(i.t)):'');
 const isHid=n=>!!(S.hidden&&S.hidden[cuKey(n)]);
 function invView(i){const al=(S.alloc&&S.alloc[i.k])||0;let a=i.a,part=0,st=S.paid[i.k]?'paid':'due';
@@ -2072,8 +2074,9 @@ function reportModel(o){
   if(o.kind==='statement'){
     const name=o.cust;const ct=(inv[0]||money[0]||{}).ct;
     const un=inv.filter(i=>i.st!=='paid');
-    let bal=0;const rows=typedRows(un,i=>{const v=signed(i);bal+=v;const r=[niceDate(invDate(i)),i.n,i.it==='return'?'Returned sale':'Sale',i.it==='return'?'':i.a,i.it==='return'?-i.a:'',bal,i.it==='sale'?String(ageOf(i)):''];if(isOD(i))r.hl=1;return r},
-      (g,t)=>[t==='sale'?'Total sales':'Total returns','','',t==='sale'?g.reduce((a,i)=>a+(i.a||0),0):'',t==='return'?-g.reduce((a,i)=>a+(i.a||0),0):'','','']);
+    const hasN=un.some(i=>noteOf(i));const wN=r=>{if(hasN)r.splice(3,0,r.__n||'');return r};
+    let bal=0;const rows=typedRows(un,i=>{const v=signed(i);bal+=v;const r=[niceDate(invDate(i)),i.n,i.it==='return'?'Returned sale':'Sale',i.it==='return'?'':i.a,i.it==='return'?-i.a:'',bal,i.it==='sale'?String(ageOf(i)):''];r.__n=noteOf(i);if(isOD(i))r.hl=1;return wN(r)},
+      (g,t)=>wN([t==='sale'?'Total sales':'Total returns','','',t==='sale'?g.reduce((a,i)=>a+(i.a||0),0):'',t==='return'?-g.reduce((a,i)=>a+(i.a||0),0):'','','']));
     const totS=un.filter(i=>i.it==='sale').reduce((a,i)=>a+(i.a||0),0),totR=un.filter(i=>i.it==='return').reduce((a,i)=>a+(i.a||0),0);
     const od=un.filter(isOD);const sales=un.filter(i=>i.it==='sale');const oldest=sales.length?Math.max(...sales.map(ageOf)):0;
     const pays=money.filter(x=>x.type==='in').slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
@@ -2082,8 +2085,8 @@ function reportModel(o){
     {const who=personOf(name)||name;const ordK=ORD()==='date'?'بە ڕیزی بەروار، کۆنترین لە پێشەوە':ORD()==='returnsFirst'?'سەرەتا پسوولەکانی گەڕاوە و پاشان پسوولەکانی فرۆش':'سەرەتا پسوولەکانی فرۆش و پاشان پسوولەکانی گەڕاوە';
      const odTxt=od.length?' ئەو ڕیزانەی بە ڕەنگی پەمەیین '+OD()+' ڕۆژ یان زیاتریان تێپەڕیوە ('+od.length+' پسوولە، کۆی '+fmt(od.reduce((a,i)=>a+signed(i),0))+(totR?'، یان '+fmt(odNet)+' دوای دەرکردنی هەموو گەڕاوەکان':'')+')؛ تکایە سەرەتا پێویستە پاکتاوی ئەو پسووڵانە بکرێت.':'';
      blocks.push({type:'rtl',body:'بەڕێز '+who+'، ئەمە دەرخستەی ئەژمارەکەتانە تا بەرواری '+niceDate(today())+'. هەموو ئەو پسوولانەی هێشتا پارەیان نەدراوە تێیدا نووسراون، '+ordK+'، لەگەڵ باڵانسی بەردەوام. پسوولەکانی گەڕاوە لە باڵانس دەردەکرێن، و بڕی '+OD()+' ڕۆژ و زیاتری سەرەوەش دوای دەرکردنی هەموو گەڕاوەکانە.'+odTxt+' لەگەڵ ئەوپەڕی پێزانینمان بۆ ھاوکاریتان.'})}
-    blocks.push({type:'table',title:'Statement of account',sub:un.length+' unpaid invoices',cols:[{t:'Date',w:1.4},{t:'Invoice',w:1,b:1},{t:'Type',w:1.4,muted:1},{t:'Debit',w:1.5,r:1},{t:'Credit',w:1.5,r:1},{t:'Balance',w:1.7,r:1,b:1},{t:'Days',w:.9,r:1,muted:1,hot:1}],
-      rows,foot:un.length?['Balance due','','',sales.reduce((a,i)=>a+(i.a||0),0),-un.filter(i=>i.it==='return').reduce((a,i)=>a+(i.a||0),0),bal,'']:null,empty:'Nothing is unpaid. Thank you.'});
+    blocks.push({type:'table',title:'Statement of account',sub:un.length+' unpaid invoices',cols:hasN?[{t:'Date',w:1.3},{t:'Invoice',w:1,b:1},{t:'Type',w:1.1,muted:1},{t:'Note',w:2.2,muted:1},{t:'Debit',w:1.4,r:1},{t:'Credit',w:1.4,r:1},{t:'Balance',w:1.6,r:1,b:1},{t:'Days',w:.8,r:1,muted:1,hot:1}]:[{t:'Date',w:1.4},{t:'Invoice',w:1,b:1},{t:'Type',w:1.4,muted:1},{t:'Debit',w:1.5,r:1},{t:'Credit',w:1.5,r:1},{t:'Balance',w:1.7,r:1,b:1},{t:'Days',w:.9,r:1,muted:1,hot:1}],
+      rows,foot:un.length?wN(['Balance due','','',sales.reduce((a,i)=>a+(i.a||0),0),-un.filter(i=>i.it==='return').reduce((a,i)=>a+(i.a||0),0),bal,'']):null,empty:'Nothing is unpaid. Thank you.'});
     const iv=un.filter(i=>i.iss);
     if(iv.length)blocks.push({type:'table',title:'Invoices under review',sub:'raised by you, being checked with the company',cols:[{t:'Invoice',w:1},{t:'Date',w:1.4},{t:'Issue',w:1.8},{t:'Note',w:4},{t:'Amount',w:1.5,r:1}],rows:iv.map(i=>[i.n,niceDate(invDate(i)),i.iss.cat,i.iss.note,signed(i)])});
     if(pays.length)blocks.push({type:'table',title:'Your recent payments',sub:pays.length>10?'last 10 of '+pays.length:pays.length+' payment'+(pays.length>1?'s':''),cols:[{t:'Date',w:1.4},{t:'Receipt',w:1.3,b:1},{t:'Manual no.',w:1.1},{t:'Method',w:1.1,muted:1},{t:'Invoices',w:2.4,muted:1},{t:'Discount',w:1.2,r:1},{t:'Amount',w:1.5,r:1}],
@@ -2408,7 +2411,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 56 · 30 Nov 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 57 · 8 Dec 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
@@ -2436,7 +2439,7 @@ function photoIds(docs){const ids=new Set();const add=p=>{if(p&&(p.lid||p.id))id
 function openBackup(){
   const lb=S.meta&&S.meta.lastBackup;
   const nInv=Object.keys(S.known).length,nRec=S.money.length,nIss=Object.values(S.issues||{}).filter(x=>x&&!x.res).length,nPh=photoIds(Store.cache).length;
-  openSheet('<h2>Data backup</h2><p class="vsub">Save a complete copy of PAKTAW to your phone, and restore it any time. <span style="opacity:.7">· PAKTAW v56</span></p>'+
+  openSheet('<h2>Data backup</h2><p class="vsub">Save a complete copy of PAKTAW to your phone, and restore it any time. <span style="opacity:.7">· PAKTAW v57</span></p>'+
     '<div class="bkstat"><div><b class="num">'+nInv+'</b><span>invoices</span></div><div><b class="num">'+nRec+'</b><span>receipts</span></div><div><b class="num">'+nIss+'</b><span>issues</span></div><div><b class="num">'+nPh+'</b><span>photos</span></div></div>'+
     '<div class="bkcard"><div class="chead"><span class="mic g">'+SVG_SAFE+'</span><div class="grow"><b>Back up now</b><div class="hint" style="margin:0">'+(lb?'Last backup: '+esc(new Date(lb).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'You haven’t made a backup yet')+'</div></div></div>'+
       '<label class="chk"><input type="checkbox" id="bPh" checked> Include receipt photos and logo <span class="hint" style="margin:0">(bigger file)</span></label>'+
@@ -2650,9 +2653,12 @@ function openPin(){
 /* ================= sheets (forms) ================= */
 let sheetOpenedAt=0;
 function noKb(){const a=document.activeElement;if(a&&a!==document.body&&a.matches&&a.matches('input,textarea,select,[contenteditable]'))a.blur()}
-function openSheet(html,onMount){noKb();sheetOpenedAt=Date.now();$('sheet').classList.add('opening');clearTimeout(openSheet.t);openSheet.t=setTimeout(()=>$('sheet').classList.remove('opening'),450);$('sheet').innerHTML='<div class="sbar"><div class="grab"></div><button type="button" class="sx" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+html;hydrateIcons($('sheet'));$('sheet').scrollTop=0;$('scrim').hidden=false;document.documentElement.classList.add('sheetopen');onMount&&onMount($('sheet'));noKb()}
+function openSheet(html,onMount){if($('scrim').hidden)S.pageY=window.scrollY;noKb();sheetOpenedAt=Date.now();$('sheet').classList.add('opening');clearTimeout(openSheet.t);openSheet.t=setTimeout(()=>$('sheet').classList.remove('opening'),450);$('sheet').innerHTML='<div class="sbar"><div class="grab"></div><button type="button" class="sx" data-close aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>'+html;hydrateIcons($('sheet'));$('sheet').scrollTop=0;$('scrim').hidden=false;document.documentElement.classList.add('sheetopen');onMount&&onMount($('sheet'));noKb()}
 $('sheet').addEventListener('focusin',e=>{if(Date.now()-sheetOpenedAt<600&&e.target.matches('input,textarea,select'))e.target.blur()});
-function closeSheet(){noKb();document.documentElement.classList.remove('sheetopen');$('scrim').hidden=true;$('sheet').innerHTML=''}
+function closeSheet(){noKb();document.documentElement.classList.remove('sheetopen');$('scrim').hidden=true;$('sheet').innerHTML='';
+  const y=S.pageY||0;requestAnimationFrame(()=>window.scrollTo(0,y));
+  /* came from Search: go back to the same search when the result is closed */
+  setTimeout(()=>{if(!$('scrim').hidden||!S.backToSearch)return;const b=S.backToSearch;S.backToSearch=null;openSearch(b.q,b.y);S.pageY=y},0)}
 $('scrim').addEventListener('click',e=>{if(e.target===$('scrim'))closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('scrim').hidden)closeSheet();
   if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('[data-drill],[data-rcpt],[data-inv],[data-cust]')){e.preventDefault();e.target.click()}});
@@ -3027,7 +3033,7 @@ function openInvoice(k){
       if(!$('iDelI').dataset.a){$('iDelI').dataset.a=1;$('iDelI').textContent='Tap again to delete #'+(i.n||'');return}removeInvoices([k]).then(()=>{toast('Invoice #'+(i.n||'')+' deleted');closeSheet()}).catch(()=>toast('Couldn’t delete.'))};
     if($('iDelR'))$('iDelR').onclick=async()=>{if(!$('iDelR').dataset.a){$('iDelR').dataset.a=1;$('iDelR').textContent='Tap again to delete';return}try{await Store.del(k);rebuild();toast('Return deleted');closeSheet()}catch(e){toast('Couldn’t delete.')}};if($('iRecv'))$('iRecv').onclick=()=>{closeSheet();openReceive([k])};$('iIss').onclick=()=>openIssue([k],()=>openInvoice(k))});
 }
-function openSearch(){
+function openSearch(q0,y0){S.backToSearch=null;
   openSheet('<h2>Search</h2><input class="inp" id="sQ" type="search" placeholder="Invoice no., manual receipt no., PK no. or customer" autocomplete="off" inputmode="search"><div id="sRes"><p class="hint">Search every invoice and receipt in PAKTAW.</p></div>',()=>{
     const run=()=>{const q=nzc($('sQ').value);if(!q){$('sRes').innerHTML='<p class="hint">Search every invoice and receipt in PAKTAW.</p>';return}
       const rc=S.money.filter(x=>[x.no,x.manual,x.cu,x.note].some(v=>v&&nzc(v).includes(q))||(x.lines||[]).some(l=>nzc(l.n)===q)).slice(0,30);
@@ -3036,7 +3042,9 @@ function openSearch(){
       $('sRes').innerHTML=(cs.length?'<div class="lbl" style="margin:6px 0">Customers</div><div class="card" style="padding:4px 14px">'+cs.map(c=>'<div class="li tap" data-cust="'+esc(c.name)+'">'+avatar(c.ct)+'<div class="main"><div class="t">'+esc(c.name)+'</div><div class="s">'+c.dueN+' unpaid</div></div><div class="amt num">'+fmt(c.due)+'</div></div>').join('')+'</div>':'')+(rc.length?'<div class="lbl" style="margin:6px 0">Receipts</div><div class="card" style="padding:4px 14px">'+rc.map(x=>'<div class="li" data-rcpt="'+esc(x.id)+'" style="cursor:pointer"><div class="av '+(x.type==='in'?'in':'out')+'">'+I(x.type==='in'?'arrowIn':'arrowOut')+'</div><div class="main"><div class="t">'+esc(x.type==='in'?x.cu:'Sent to company')+'</div><div class="s">'+esc([x.no,x.manual?'Manual '+x.manual:'',niceDate(x.date)].filter(Boolean).join(' · '))+'</div></div><div class="amt num">'+fmt(x.amount)+'</div></div>').join('')+'</div>':'')+
         (iv.length?'<div class="lbl" style="margin:10px 0 6px">Invoices</div><div class="card" style="padding:4px 14px">'+iv.map(i=>'<div class="li" data-inv="'+i.k+'" style="cursor:pointer"><div class="av '+(i.it==='return'?'r':'s')+'">'+I(i.it==='return'?'undo':'fileText')+'</div><div class="main"><div class="t">#'+esc(i.n||'—')+' · '+esc(i.cu)+'</div><div class="s">'+esc(niceDate(invDate(i)))+' · '+(i.st==='paid'?'Settled':'Unpaid')+'</div></div><div class="amt num" style="'+(i.it==='return'?'color:var(--ret)':'')+'">'+(i.it==='return'?'−':'')+fmt(i.a)+'</div></div>').join('')+'</div>':'')+
         (!rc.length&&!iv.length&&!cs.length?'<div class="empty"><b>No matches</b><span>Check the number and try again.</span></div>':'')};
-    $('sQ').addEventListener('input',run)});
+    $('sQ').addEventListener('input',()=>{S.lastSearch=$('sQ').value;run()});
+    if(q0!=null){$('sQ').value=q0;run();requestAnimationFrame(()=>{$('sheet').scrollTop=y0||0})}
+    $('sRes').addEventListener('click',e=>{if(e.target.closest('[data-inv],[data-cust],[data-rcpt]'))S.backToSearch={q:$('sQ').value,y:$('sheet').scrollTop}},true)});
 }
 function openTransfer(){
   const cash=S.money.reduce((s,x)=>s+(x.type==='in'?x.amount:-x.amount),0);
