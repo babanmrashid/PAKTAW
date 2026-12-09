@@ -961,7 +961,9 @@ function rebuild(){
     const prev=known2[nk];r.k=nk;r.cu=resolveCu(r.cuRaw);known2[nk]=prev?Object.assign({},prev,r,{t:Math.min(prev.t||0,r.t||0),a0:prev.a0??prev.a}):r});
   Object.keys(known).forEach(k=>delete known[k]);Object.assign(known,known2);
   // returns added by hand while receiving a payment; once the company statement lists the same return number, it takes over
-  manualR.forEach(m=>{const cu=resolveCu(m.cu);const mit=m.it||'return';const hit=m.n?Object.values(known).find(r=>!r.manual&&r.it===mit&&r.cu===cu&&String(r.n).trim()===String(m.n).trim()):null;
+  /* invoices you deleted are not used to replace a hand-added one, or the hand-added invoice would vanish with them */
+  const rmSet=new Set(Object.keys(S.removed||{}).map(k=>mig[k]||k));
+  manualR.forEach(m=>{const cu=resolveCu(m.cu);const mit=m.it||'return';const hit=m.n?Object.values(known).find(r=>!r.manual&&!rmSet.has(r.k)&&r.it===mit&&r.cu===cu&&String(r.n).trim()===String(m.n).trim()):null;
     if(hit){mig[m.id]=hit.k;return}
     known[m.id]={k:m.id,n:m.n||(mit==='return'?'R-':'S-')+String(m.at||'').slice(-5),cu,cuRaw:m.cu,ct:m.ct||'warehouse',it:mit,a:m.a,a0:m.a,d:m.d,t:m.at||0,manual:true,file:m.file||null,ai:4,
       h:['Invoice no','Type','Customer','Date','Value','Paid','Remaining','Note'],c:[m.n||'',(mit==='return'?'Returned sale':'Sale')+' (added by hand)',m.cu,m.d,String(mit==='return'?-m.a:m.a),'0',String(mit==='return'?-m.a:m.a),m.note||'Added by hand']}});
@@ -2413,7 +2415,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 58 · 9 Dec 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 60 · 9 Dec 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
@@ -2441,7 +2443,7 @@ function photoIds(docs){const ids=new Set();const add=p=>{if(p&&(p.lid||p.id))id
 function openBackup(){
   const lb=S.meta&&S.meta.lastBackup;
   const nInv=Object.keys(S.known).length,nRec=S.money.length,nIss=Object.values(S.issues||{}).filter(x=>x&&!x.res).length,nPh=photoIds(Store.cache).length;
-  openSheet('<h2>Data backup</h2><p class="vsub">Save a complete copy of PAKTAW to your phone, and restore it any time. <span style="opacity:.7">· PAKTAW v58</span></p>'+
+  openSheet('<h2>Data backup</h2><p class="vsub">Save a complete copy of PAKTAW to your phone, and restore it any time. <span style="opacity:.7">· PAKTAW v60</span></p>'+
     '<div class="bkstat"><div><b class="num">'+nInv+'</b><span>invoices</span></div><div><b class="num">'+nRec+'</b><span>receipts</span></div><div><b class="num">'+nIss+'</b><span>issues</span></div><div><b class="num">'+nPh+'</b><span>photos</span></div></div>'+
     '<div class="bkcard"><div class="chead"><span class="mic g">'+SVG_SAFE+'</span><div class="grow"><b>Back up now</b><div class="hint" style="margin:0">'+(lb?'Last backup: '+esc(new Date(lb).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'You haven’t made a backup yet')+'</div></div></div>'+
       '<label class="chk"><input type="checkbox" id="bPh" checked> Include receipt photos and logo <span class="hint" style="margin:0">(bigger file)</span></label>'+
@@ -2838,7 +2840,7 @@ function openReceive(preKeys,cuName,editId){
         $('fCalc').innerHTML+='<div class="partnote">'+I('split')+'<span><b>Partial payment.</b> '+(A.full.filter(k=>t.sel.find(i=>i.k===k&&i.it==='sale')).length)+' sale'+(A.full.length===1?'':'s')+' fully settled'+(pi?', #'+esc(pi.n)+' gets '+fmt(A.part[pk])+' ('+fmt((pi.a||0)-A.part[pk])+' left)':'')+(A.untouched.length?', '+A.untouched.length+' stay unpaid':'')+'. Oldest invoices are paid first.</span></div>'}
       {const all=custAll(),L=listFor();const nSel=all.filter(i=>chosen.has(i.k)).length;const ok=all.filter(i=>match[i.k]==='ok').length,bad=all.filter(i=>match[i.k]==='bad').length;
        $('fPkHead').innerHTML=all.length?'<span class="pkc"><b>'+all.length+'</b> invoices · <b>'+nSel+'</b> selected'+(matchOn?' · <span class="okc">✓ '+ok+'</span> · <span class="badc">✕ '+bad+'</span> · '+(all.length-ok-bad)+' to check':'')+'</span><span class="pkq">'+
-         (matchOn?'<button type="button" class="chipbtn" data-q="allok">All match</button>':'<button type="button" class="chipbtn" data-q="all">'+(L.length&&L.every(i=>chosen.has(i.k))?'Clear':'Select all')+'</button><button type="button" class="chipbtn" data-q="sale">All sales</button><button type="button" class="chipbtn" data-q="return">All returns</button>')+
+         (matchOn?'<button type="button" class="chipbtn" data-q="allok">All match</button>':(()=>{const L2=L.filter(i=>!issOf(i.k)),on=g=>g.length&&g.every(i=>chosen.has(i.k)),S2=all.filter(i=>i.it==='sale'&&!issOf(i.k)),R2=all.filter(i=>i.it==='return'&&!issOf(i.k));return '<button type="button" class="chipbtn'+(on(L2)?' on':'')+'" data-q="all">'+(on(L2)?'Clear all':'Select all')+'</button><button type="button" class="chipbtn'+(on(S2)?' on':'')+'" data-q="sale">'+(on(S2)?'✓ ':'')+'All sales</button><button type="button" class="chipbtn'+(on(R2)?' on':'')+'" data-q="return">'+(on(R2)?'✓ ':'')+'All returns</button>'})())+
          '<button type="button" class="chipbtn" data-q="list">'+I('fileText')+'Matching list PDF</button></span>':''}
       $('fMatchT').classList.toggle('on',matchOn);
       {const nc=Object.keys(match).length;$('fMatchPdf').hidden=!nc;if(nc)$('fMatchPdf').innerHTML=XICON+'PDF of checked invoices · '+nc}
@@ -2882,10 +2884,15 @@ function openReceive(preKeys,cuName,editId){
     $('fTypeF').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;tf=b.dataset.v;setSeg('fTypeF',tf);pick()});
     $('fMatchT').onclick=()=>{matchOn=!matchOn;matchOpen=null;if(matchOn)toast('Tap ✓ when the customer agrees, ✕ when not. Only ✓ invoices are paid.');pick()};
     $('fPkHead').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;const q=b.dataset.q;const l=listFor().filter(i=>!issOf(i.k));
-      if(q==='all'){const all=l.every(i=>chosen.has(i.k));l.forEach(i=>all?chosen.delete(i.k):chosen.add(i.k))}
-      else if(q==='sale'||q==='return'){custAll().filter(i=>i.it===q&&!issOf(i.k)).forEach(i=>chosen.add(i.k))}
+      const n0=chosen.size;const skipIss=(q==='all'?listFor():custAll().filter(i=>i.it===q)).filter(i=>issOf(i.k)).length;
+      const say=(m)=>toast(m+(skipIss?' · '+skipIss+' with an issue left out (tick them by hand if needed)':''));
+      if(q==='all'){const all=l.length&&l.every(i=>chosen.has(i.k));l.forEach(i=>all?chosen.delete(i.k):chosen.add(i.k));
+        say(all?'Selection cleared':(chosen.size-n0)+' invoice'+(chosen.size-n0===1?'':'s')+' selected · '+chosen.size+' in total')}
+      else if(q==='sale'||q==='return'){const g=custAll().filter(i=>i.it===q&&!issOf(i.k));const all=g.length&&g.every(i=>chosen.has(i.k));
+        g.forEach(i=>all?chosen.delete(i.k):chosen.add(i.k));const lab=q==='sale'?'sales':'returns';
+        say(!g.length?'No '+lab+' to select':all?'All '+lab+' unticked':(chosen.size-n0)+' '+lab+' selected · '+chosen.size+' in total')}
       else if(q==='allok'){l.forEach(i=>{if(match[i.k]!=='bad'){match[i.k]='ok';chosen.add(i.k)}})}
-      else if(q==='list'){const name=exactCu()||$('fCu').value.trim();if(!name){toast('Pick the customer first.');return}b.classList.add('busy');(async()=>{try{await savePdf(matchModel(name,custAll(),match,mm),'Matching_'+name.replace(/[^A-Za-z0-9]+/g,'_')+'_'+today())}catch(x){toast('Export failed. Try again.')}b.classList.remove('busy')})();return}
+      else if(q==='list'){const name=exactCu()||$('fCu').value.trim();if(!name){toast('Pick the customer first.');return}b.classList.add('busy');toast('Building PDF…');(async()=>{try{await savePdf(matchModel(name,custAll(),match,mm),'Matching_'+name.replace(/[^A-Za-z0-9]+/g,'_')+'_'+today())}catch(x){toast('Export failed. Try again.')}b.classList.remove('busy')})();return}
       if(!ed)amtTouched=false;pick()});
     $('fMatchPdf').onclick=async()=>{const name=exactCu()||$('fCu').value.trim();if(!name){toast('Pick the customer first.');return}const b=$('fMatchPdf');b.disabled=true;
       try{await savePdf(matchModel(name,custAll(),match,mm,{onlyChecked:true,at:Date.now()}),'Checked_'+name.replace(/[^A-Za-z0-9؀-ۿ]+/g,'_')+'_'+today())}catch(x){toast('Export failed. Try again.')}b.disabled=false};
