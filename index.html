@@ -1694,12 +1694,12 @@ function openCustomer(name){
       '<div class="tile"'+dr(()=>openList(name+' · sales','',inv.filter(i=>i.it==='sale')))+'><div class="lbl">Sales</div><div class="v num">'+fmt(sa)+'</div></div>'+
       '<div class="tile"'+dr(()=>openList(name+' · returns','',inv.filter(i=>i.it==='return')))+'><div class="lbl">Returns</div><div class="v num" style="color:var(--ret)">'+(re?'−':'')+fmt(re)+'</div></div>'+
     '</div>'+
-    '<div class="actions">'+(due.length?'<button class="btn pri" id="cRecv">Receive payment</button>':'')+'<button class="btn ghost" id="cNewI">'+I('fileText')+'New sale</button><button class="btn ghost" id="cNewR">'+I('undo')+'New return</button>'+(()=>{const c=chkOf(name)||chkFromReceipt(rec.find(x=>x.check));return c?'<button class="btn ghost" id="cChk">'+I('check')+'Checked invoices PDF</button>':''})()+'<button class="btn ghost" id="cRen">'+I('edit')+'Rename or merge</button><button class="btn ghost" id="cHide">'+I(hid?'eye':'eyeOff')+(hid?'Show customer':'Hide customer')+'</button><button class="btn" id="cClose">Close</button></div><div id="cHideC"></div>'+
+    '<div class="actions">'+(due.length?'<button class="btn pri" id="cRecv">Receive payment</button><button class="btn ghost" id="cChkW">'+I('check')+'Check with customer</button>':'')+'<button class="btn ghost" id="cNewI">'+I('fileText')+'New sale</button><button class="btn ghost" id="cNewR">'+I('undo')+'New return</button>'+(()=>{const c=chkOf(name)||chkFromReceipt(rec.find(x=>x.check));return c?'<button class="btn ghost" id="cChk">'+I('check')+'Checked invoices PDF</button>':''})()+'<button class="btn ghost" id="cRen">'+I('edit')+'Rename or merge</button><button class="btn ghost" id="cHide">'+I(hid?'eye':'eyeOff')+(hid?'Show customer':'Hide customer')+'</button><button class="btn" id="cClose">Close</button></div><div id="cHideC"></div>'+
     (due.length?'<div class="lbl">Unpaid invoices</div><div class="card" style="padding:4px 14px">'+due.sort((a,b)=>invDate(a).localeCompare(invDate(b))).slice(0,200).map(invLine).join('')+'</div>':'')+
     (cdr.length?'<div class="lbl">Drafts waiting for approval</div><div class="card" style="padding:4px 14px">'+cdr.map(moneyRow).join('')+'</div>':'')+
     (rec.length?'<div class="lbl">Receipts</div><div class="card" style="padding:4px 14px">'+rec.slice(0,100).map(moneyRow).join('')+'</div>':'')+
     (paid.length?'<button class="btn ghost"'+dr(()=>openList(name+' · settled','',paid))+'>Show '+paid.length+' settled invoices</button>':''),
-  ()=>{$('cClose').onclick=closeSheet;if($('cRecv'))$('cRecv').onclick=()=>openReceive([],name);$('cNewI').onclick=()=>openNewInvoice(name,'sale',()=>openCustomer(name));$('cNewR').onclick=()=>openNewInvoice(name,'return',()=>openCustomer(name));
+  ()=>{$('cClose').onclick=closeSheet;if($('cRecv'))$('cRecv').onclick=()=>openReceive([],name);if($('cChkW'))$('cChkW').onclick=()=>openReceive([],name,null,{check:true});$('cNewI').onclick=()=>openNewInvoice(name,'sale',()=>openCustomer(name));$('cNewR').onclick=()=>openNewInvoice(name,'return',()=>openCustomer(name));
     $('cPdf').onclick=async()=>{$('cPdf').classList.add('busy');await sendStatement(name,'pdf');if($('cPdf'))$('cPdf').classList.remove('busy')};
     $('cXls').onclick=async()=>{$('cXls').classList.add('busy');await sendStatement(name,'xls');if($('cXls'))$('cXls').classList.remove('busy')};
     $('cRen').onclick=()=>openRename(name,()=>openCustomer(name));if($('cChk'))$('cChk').onclick=()=>exportChk(name,chkOf(name)||chkFromReceipt(rec.find(x=>x.check)));
@@ -2415,7 +2415,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 60 · 9 Dec 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 61 · 9 Dec 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
@@ -2443,7 +2443,7 @@ function photoIds(docs){const ids=new Set();const add=p=>{if(p&&(p.lid||p.id))id
 function openBackup(){
   const lb=S.meta&&S.meta.lastBackup;
   const nInv=Object.keys(S.known).length,nRec=S.money.length,nIss=Object.values(S.issues||{}).filter(x=>x&&!x.res).length,nPh=photoIds(Store.cache).length;
-  openSheet('<h2>Data backup</h2><p class="vsub">Save a complete copy of PAKTAW to your phone, and restore it any time. <span style="opacity:.7">· PAKTAW v60</span></p>'+
+  openSheet('<h2>Data backup</h2><p class="vsub">Save a complete copy of PAKTAW to your phone, and restore it any time. <span style="opacity:.7">· PAKTAW v61</span></p>'+
     '<div class="bkstat"><div><b class="num">'+nInv+'</b><span>invoices</span></div><div><b class="num">'+nRec+'</b><span>receipts</span></div><div><b class="num">'+nIss+'</b><span>issues</span></div><div><b class="num">'+nPh+'</b><span>photos</span></div></div>'+
     '<div class="bkcard"><div class="chead"><span class="mic g">'+SVG_SAFE+'</span><div class="grow"><b>Back up now</b><div class="hint" style="margin:0">'+(lb?'Last backup: '+esc(new Date(lb).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})):'You haven’t made a backup yet')+'</div></div></div>'+
       '<label class="chk"><input type="checkbox" id="bPh" checked> Include receipt photos and logo <span class="hint" style="margin:0">(bigger file)</span></label>'+
@@ -2741,7 +2741,7 @@ function openNewInvoice(cu,it,back){let typ=it||'sale',file=null;
         await Store.put('mr_'+uid(),{it:typ,n:no,cu:name,a,d:$('nDate').value||today(),note:$('nNote').value.trim(),ct,file:f,at:Date.now()});
         rebuild();toast((typ==='return'?'Return ':'Sales invoice ')+fmt(a)+' added');openCustomer(name)}
       catch(e){$('nSave').disabled=false;$('nSave').textContent='Save invoice';err('Couldn’t save ('+(e.code||'error')+').')}}})}
-function openReceive(preKeys,cuName,editId){
+function openReceive(preKeys,cuName,editId,opt){opt=opt||{};
   const ed=editId?S.moneyAll.find(m=>m.id===editId):null;
   const edLines={};if(ed)(ed.lines||[]).forEach((l,li)=>{const k=l.k||(ed.inv||[])[li];if(k)edLines[k]=l});
   const pre=new Set(ed?Object.keys(edLines):(preKeys||[]));
@@ -2876,6 +2876,7 @@ function openReceive(preKeys,cuName,editId){
       meth=ed.method||'cash';setSeg('fMeth',meth);$('fChq').hidden=meth!=='cheque';if(ed.cheque){$('fChqNo').value=ed.cheque.no||'';$('fChqBank').value=ed.cheque.bank||'';$('fChqDue').value=ed.cheque.due||today()}
       phs(ed).forEach(p=>pics.push({ref:p,src:imgSrc(p)}))}
     pick();laterUI();
+    if(opt.check&&!matchOn){matchOn=true;matchOpen=null;pick()}
     $('fCu').addEventListener('input',()=>{chosen.clear();amtTouched=false;sugg();pick()});
     $('fCu').addEventListener('focus',sugg);
     $('fSug').addEventListener('click',e=>{const b=e.target.closest('.sg');if(!b)return;$('fCu').value=b.dataset.name;$('fSug').hidden=true;chosen.clear();pick()});
