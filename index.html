@@ -849,6 +849,29 @@ body{font-family:var(--f-b);letter-spacing:-.005em}
 .cxprog{height:6px;border-radius:6px;background:var(--surface-2);margin:12px 0 6px;overflow:hidden}.cxprog i{display:block;height:100%;background:var(--brand);border-radius:6px}
 .sheet:has(.ggrp),.sheet:has(.cxbal){background:var(--bg)}.sheet:has(.ggrp) .sbar,.sheet:has(.cxbal) .sbar{background:var(--bg)}
 .shbtn{width:38px;height:38px;border-radius:50%;border:0;background:var(--surface-2);color:var(--brand);display:grid;place-items:center;flex:none;cursor:pointer}.shbtn svg{width:19px;height:19px}
+
+/* ===== v72: contrast pass + one look for every PDF / Excel icon ===== */
+:root{--muted:#636366;--ret:#C62828;--warn:#8F5600;--fill-brand:#0A7A55;--fill-ret:#C62828}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--muted:#A1A1A8;--fill-brand:#17845C;--fill-ret:#C62828}}
+:root[data-theme="dark"]{--muted:#A1A1A8;--fill-brand:#17845C;--fill-ret:#C62828}
+/* solid fills always carry white text on a dark enough colour */
+.btn.pri,.selbar .btn.pri,.hero .btn.pri,#fMatchT.on,.cxa.pri>svg,.cxa.pri>.ico,.okic{background:var(--fill-brand)!important;color:#fff!important;border-color:var(--fill-brand)}
+.mb.bad.on,.av.prom.late,.av.ap.late,.p-lim,.odic,.p-od,.odchip[aria-pressed="true"],.agebadge.hot,.btn.danger:not(.ghost),.risk.high,.btn.pri.danger{background:var(--fill-ret)!important;border-color:var(--fill-ret)!important;color:#fff!important}
+.agebadge.hot *,.p-od *,.risk.high *{color:#fff!important}
+.btn.ghost.danger{color:var(--ret)}
+/* expense type letters: readable in both themes */
+.xbadge{color:color-mix(in srgb,var(--xc) 72%,var(--ink))!important}
+/* one file icon for PDF and Excel everywhere: white page, folded corner, coloured label */
+.xi{--xc:#8E8E93;width:36px;height:44px;border-radius:4px 12px 4px 4px;border:1.2px solid #C7C7CC;box-shadow:none!important;color:#fff;font-size:.6rem;font-weight:800;letter-spacing:.04em;
+  background:linear-gradient(to bottom,#fff 0 44%,var(--xc) 44% 72%,#fff 72%);display:grid;place-items:center;padding-top:6px;box-sizing:border-box;position:relative;flex:none;transform:none}
+.xi::after{content:"";position:absolute;top:-1.2px;right:-1.2px;width:11px;height:11px;background:linear-gradient(225deg,var(--bg) 0 50%,#E5E5EA 50%);border-left:1.2px solid #C7C7CC;border-bottom:1.2px solid #C7C7CC;border-radius:0 0 0 3px}
+.xi.pdf{--xc:#D93036}.xi.xls{--xc:#1D8A55}
+.xi.pdf,.xi.xls{background:linear-gradient(to bottom,#fff 0 44%,var(--xc) 44% 72%,#fff 72%)!important;color:#fff!important}
+.xi.wa{background:#25D366;border:0;border-radius:12px;width:40px;height:40px;padding:0}.xi.wa::after{display:none}.xi.wa .ico,.xi.wa svg{width:20px;height:20px;color:#fff}
+.stbtn .xi{width:28px;height:34px;font-size:.5rem}
+.bigexp .xi+.xi{margin-left:-12px;transform:rotate(6deg)}
+.cx3 b{font-size:.8125rem;white-space:nowrap;overflow:visible;letter-spacing:-.01em}.cx3>div{padding:0 6px}
+.gic.xlsg{background:#E3F4EC;color:#1D8A55}
 /* v66 polish: denser, calmer lists */
 #list{display:flex;flex-direction:column;gap:0;background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 #list>.row{border-radius:0;box-shadow:none;border:0;border-bottom:1px solid var(--line);padding:10px 6px 10px 12px;gap:10px}
@@ -2113,7 +2136,9 @@ const gGrp=(title,rows)=>rows.filter(Boolean).length?(title?'<div class="ghd">'+
 const cxInitials=n=>{const w=String(n||'').replace(/[\/·]+/g,' ').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+((w[1]||'')[0]||'')).toUpperCase()};
 function openShareMenu(name,back){const due=allInv().filter(i=>i.cu===name&&i.st!=='paid').length;
   openSheet('<h2>'+esc(name)+'</h2><p class="vsub">Statement · '+(due?due+' unpaid':'nothing unpaid')+'</p>'+
-    gGrp('',[gRow('shPdf','fileText','red','PDF statement','',{sub:'To send to the customer'}),gRow('shXls','fileText','green','Excel file','',{sub:'Editable copy'}),gRow('shWa','send','wa','WhatsApp','',{sub:'PDF with your Kurdish message'})])+
+    '<div class="xopts"><button type="button" class="xopt" id="shPdf"><span class="xi pdf">PDF</span><span class="grow"><b>PDF statement</b><span>To send to the customer</span></span></button>'+
+    '<button type="button" class="xopt" id="shXls"><span class="xi xls">XLS</span><span class="grow"><b>Excel file</b><span>Editable copy</span></span></button>'+
+    '<button type="button" class="xopt" id="shWa"><span class="xi wa">'+I('send')+'</span><span class="grow"><b>WhatsApp</b><span>PDF with your Kurdish message</span></span></button></div>'+
     '<div class="actions"><button class="btn" id="shBack">'+(back?'Back':'Close')+'</button></div>',
   ()=>{$('shPdf').onclick=async()=>{$('shPdf').classList.add('busy');await sendStatement(name,'pdf');if($('shPdf'))$('shPdf').classList.remove('busy')};
     $('shXls').onclick=async()=>{$('shXls').classList.add('busy');await sendStatement(name,'xls');if($('shXls'))$('shXls').classList.remove('busy')};
@@ -2139,7 +2164,7 @@ function openCustomer(name){
     gGrp('Details',[gRow('cPh','users','grey','Contact',ph||personOf(name)?esc([personOf(name),ph].filter(Boolean).join(' · ')):'Add',{vcls:ph||personOf(name)?'ink':''}),
       gRow('cRg','map','grey','City · area',rg?esc(rg)+(rep?' · '+esc(rep.name):''):'Not set',{vcls:rg?'ink':''}),gRow('cType','home','grey','Customer type',esc(ctName),{vcls:'ink'}),
       gRow('cLm','shield','grey','Credit limit',lim?compact(lim)+' · '+Math.round(out/lim*100)+'%':'Not set',{vcls:lst==='over'?'late':lim?'ink':''})])+
-    gGrp('More',[gRow('cXls','fileText','green','Export to Excel'),gRow('cRen','edit','grey','Rename or merge'),gRow('cHide',hid?'eye':'eyeOff','red',hid?'Show customer':'Hide customer','',{danger:!hid})])+
+    gGrp('More',[gRow('cXls','fileText','xlsg','Export to Excel'),gRow('cRen','edit','grey','Rename or merge'),gRow('cHide',hid?'eye':'eyeOff','red',hid?'Show customer':'Hide customer','',{danger:!hid})])+
     '<div id="cHideC"></div>'+
     (cdr.length?'<div class="ghd">Drafts waiting for approval</div><div class="ggrp lst">'+cdr.map(moneyRow).join('')+'</div>':'')+
     (rec.length?'<div class="ghd">Receipts · '+rec.length+'</div><div class="ggrp lst">'+rec.slice(0,100).map(moneyRow).join('')+'</div>':'')+
@@ -2164,7 +2189,7 @@ function openWaChoice(name){
   openSheet('<h2>Send to '+esc(per||name)+'</h2><p class="vsub">The statement is saved to your phone first, then WhatsApp opens '+(ph?esc(name)+'’s chat':'')+' with your message ready.</p>'+
     '<div class="xopts"><button type="button" class="xopt" id="waPdf"><span class="xi pdf">PDF</span><span class="grow"><b>Statement PDF + message</b><span>Best for customers</span></span></button>'+
     '<button type="button" class="xopt" id="waXls"><span class="xi xls">XLS</span><span class="grow"><b>Statement Excel + message</b><span>For their accountant</span></span></button>'+
-    '<a class="xopt" id="waMsg" href="'+esc(waLink(name,stmtMsg(name)))+'" target="_blank" rel="noopener"><span class="xi" style="background:#25d366;color:#fff">'+I('send')+'</span><span class="grow"><b>Message only</b><span>Your statement message, no file</span></span></a></div>'+
+    '<a class="xopt" id="waMsg" href="'+esc(waLink(name,stmtMsg(name)))+'" target="_blank" rel="noopener"><span class="xi wa">'+I('send')+'</span><span class="grow"><b>Message only</b><span>Your statement message, no file</span></span></a></div>'+
     (ph?'':'<button type="button" class="nudge" id="waPh"><b>Add '+esc(name)+'’s WhatsApp number</b><span>So WhatsApp opens their chat directly.</span></button>')+
     '<div class="actions"><button class="btn ghost" id="waBack">Back</button></div>',
   ()=>{$('waBack').onclick=back;const cp=()=>{S.msgCopied=false;try{navigator.clipboard.writeText(stmtMsg(name)).then(()=>{S.msgCopied=true},()=>{})}catch(e){}};
@@ -2208,7 +2233,7 @@ function openMsgTpl(){
 }
 function openStatements(){
   let q='',t='all';
-  openSheet('<h2>Customer statements</h2><p class="vsub">Tap <b>PDF</b> or <b>XLS</b> to create a customer’s full statement in one step.</p>'+
+  openSheet('<h2>Customer statements</h2><p class="vsub">Tap the share button next to a customer for their PDF, Excel or WhatsApp statement.</p>'+
     '<button type="button" class="bulkbtn" id="stBulk">'+I('fileText')+'<span class="grow"><b>Many customers at once</b><span>One PDF (a page each) or one Excel file</span></span>'+SVG_CHEV+'</button>'+
     '<label class="sfield">'+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></svg>'+'<input id="stQ" type="search" placeholder="Find a customer" autocomplete="off" autocorrect="off" spellcheck="false"></label>'+
     '<div class="seg" id="stT"><button type="button" data-v="all" aria-pressed="true">All</button><button type="button" data-v="warehouse" aria-pressed="false">Warehouses</button><button type="button" data-v="pharmacy" aria-pressed="false">Pharmacies</button></div>'+
@@ -2861,7 +2886,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 71 · 20 Dec 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 72 · 20 Dec 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
