@@ -1062,6 +1062,9 @@ html::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 :root[data-theme="dark"] :is(.tabs button[aria-selected="true"],.tabs button[aria-pressed="true"],.tabs button.on){background:rgba(255,255,255,.16)!important}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.tabs button[aria-selected="true"],.tabs button[aria-pressed="true"],.tabs button.on){background:rgba(255,255,255,.16)!important}}
 .tabs .tc{background:var(--mint-soft)!important;color:var(--brand)!important}
+
+.mtag{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;vertical-align:-2px;padding:0!important;margin:0!important;width:auto!important;height:auto!important;background:none!important;border:0!important;box-shadow:none!important}.mtag .ico{width:14px!important;height:14px!important;stroke-width:2.1;flex:none;margin:0!important}
+.vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 /* v75 fit fixes */
 .actions .btn{font-size:15px!important;white-space:nowrap;padding-inline:12px!important;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .actions .btn svg{flex:none}
@@ -1417,7 +1420,7 @@ function rebuild(){S._gen=(S._gen||0)+1;
 }
 
 /* ================= icons ================= */
-const IC={
+const IC={camera:'<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.6l1.5-2.2h6.8L16.9 6h1.6A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.6"/>',handwrite:'<path d="M15.5 3.5a2.1 2.1 0 0 1 3 3L8 17l-4 1 1-4z"/><path d="M13.5 5.5l3 3"/><path d="M3 21.5c2.2-1.6 3.6-1.6 4.4 0s2.2 1.6 4.4 0 3.6-1.6 4.4 0 2.6 1 4.8-.4"/>',
  home:'<path d="M3.5 10.2 12 3.5l8.5 6.7"/><path d="M5.5 8.8V19a1.5 1.5 0 0 0 1.5 1.5h3.2v-5.2h3.6v5.2H17a1.5 1.5 0 0 0 1.5-1.5V8.8"/>',
  receipt:'<path d="M6 2.8h12a1 1 0 0 1 1 1v17l-2.4-1.5-2.3 1.5-2.3-1.5-2.3 1.5-2.3-1.5L5 20.8v-17a1 1 0 0 1 1-1z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/>',
  wallet:'<path d="M4 7.5V18a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-3"/><path d="M20 12V9a1 1 0 0 0-1-1H6a2 2 0 0 1 0-4h11v4"/><path d="M15.5 12H21v4h-5.5a2 2 0 0 1 0-4z"/>',
@@ -1468,6 +1471,8 @@ const IC={
  merge:'<circle cx="6" cy="5.5" r="2.3"/><circle cx="6" cy="18.5" r="2.3"/><circle cx="18" cy="12" r="2.3"/><path d="M6 7.8v8.4M8.2 6.4c4 .8 7.4 2.8 7.6 5.6"/>',
 };
 const I=(n,c)=>'<svg class="ico'+(c?' '+c:'')+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(IC[n]||'')+'</svg>';
+const MI_T={camera:'Photo attached',handwrite:'Manual receipt'};const MI=(n,t)=>'\u0001'+n+'\u0002'+(t==null?'':t)+'\u0003';
+const metaJ=a=>a.filter(Boolean).map(x=>{x=String(x);const m=x.match(/^\u0001(\w+)\u0002([^\u0003]*)\u0003$/);return m?'<span class="mtag" role="img" aria-label="'+MI_T[m[1]]+' '+esc(m[2])+'" title="'+MI_T[m[1]]+'">'+I(m[1])+esc(m[2])+'</span>':esc(x)}).join(' · ');
 const avatar=ct=>ct&&ct!=='pharmacy'&&ct!=='warehouse'?'<div class="av x" title="'+esc(ctShort(ct))+'"><b>'+esc(ctShort(ct).slice(0,2).toUpperCase())+'</b></div>':'<div class="av '+(ct==='pharmacy'?'p':'w')+'" title="'+(ct==='pharmacy'?'Pharmacy':'Medicine warehouse')+'">'+I(ct==='pharmacy'?'pharmacy':'warehouse')+'</div>';
 function hydrateIcons(root){(root||document).querySelectorAll('[data-ic]').forEach(e=>{if(!e.firstElementChild)e.innerHTML=I(e.dataset.ic)})}
 /* ================= helpers ================= */
@@ -1512,7 +1517,7 @@ const expBadge=c=>'<span class="xbadge" style="--xc:'+esc(c.c)+'">'+esc(c.name.s
 const expMonth=off=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()+off);const a=iso(d);const e=new Date(d.getFullYear(),d.getMonth()+1,0);return [a,iso(e)]};
 function expRange(){const p=S.ep||'month';if(p==='month')return expMonth(0);if(p==='last')return expMonth(-1);if(p==='3m')return [expMonth(-2)[0],expMonth(0)[1]];return ['0000-00-00','9999-99-99']}
 function expRow(x){const c=expCat(x.cat);const st=expSt(x);const n=phs(x).length;
-  const sub=[niceDate(x.date),methodName(x.method),n?(n>1?n+' receipts':'receipt attached'):'no receipt'].filter(Boolean).map(esc).join(' · ')+(x.note?'<span class="rnote">'+esc(x.note)+'</span>':'');
+  const sub=metaJ([niceDate(x.date),methodName(x.method),n?MI('camera',n>1?n:''):'no receipt'])+(x.note?'<span class="rnote">'+esc(x.note)+'</span>':'');
   return '<div class="li tap" data-xid="'+esc(x.id)+'">'+expBadge(c)+'<div class="main"><div class="t">'+esc(x.vendor||c.name)+'</div><div class="s">'+(x.vendor?esc(c.name)+' · ':'')+sub+'</div></div>'+
     '<div class="rcol2"><div class="amt num">'+fmt(x.amount)+'</div><span class="pill '+(st==='paid'?'p-paid':st==='claimed'||st==='part'?'p-part':'p-old')+'">'+(st==='part'?fmt(expLeft(x))+' LEFT':expStName[st].toUpperCase())+'</span></div></div>'}
 function renderExpenses(){
@@ -2127,7 +2132,7 @@ function moneyRow(x){
   const inn=x.type==='in';
   const ic=I(inn?'arrowIn':'arrowOut');
   const nI=(x.inv||[]).length+Object.keys(x.part||{}).length;
-  const sub=[inn?x.no:'',x.manual?'Manual '+x.manual:'',niceDate(x.date),nI?nI+' invoice'+(nI>1?'s':''):'',x.discount?'disc. '+fmt(x.discount):'',phs(x).length?(phs(x).length>1?phs(x).length+' photos':'photo attached'):''].filter(Boolean).map(esc).join(' · ')+
+  const sub=metaJ([inn?x.no:'',x.manual?MI('handwrite',x.manual):'',niceDate(x.date),nI?nI+' invoice'+(nI>1?'s':''):'',x.discount?'disc. '+fmt(x.discount):'',phs(x).length?MI('camera',phs(x).length>1?phs(x).length:''):''])+
     (x.status==='draft'?' <span class="pill p-old">DRAFT</span>':'')+(x.partial?' <span class="pill p-part">PARTIAL</span>':'')+(x.cheque?' <span class="pill '+({pending:'p-old',cleared:'p-paid',bounced:'p-od'})[x.cheque.status]+'">CHEQUE '+x.cheque.status.toUpperCase()+'</span>':'')+
     (inn&&x.hold?' <span class="pill p-old">ON HOLD</span>':'')+(inn&&x.status!=='draft'&&!x.bounced&&(S.money||[]).some(o=>o.type==='out')?(unsentOf(x)>0.5?(sentMap()[x.id]?' <span class="pill p-part">PART SENT</span>':''):' <span class="pill p-paid">SENT</span>'):'')+(!inn&&(x.rcpts||[]).length?' · '+x.rcpts.length+' receipts':'');
   return '<div class="li tap" data-rcpt="'+esc(x.id)+'"><div class="av '+(inn?'in':'out')+'">'+ic+'</div><div class="main"><div class="t">'+esc(inn?x.cu:'Sent to company')+'</div><div class="s">'+sub+'</div></div><div class="amt num'+(x.bounced||x.status==='draft'?' struck':'')+'" style="color:'+(inn?'var(--brand)':'var(--warn)')+'">'+(inn?'+':'−')+fmt(x.amount)+'</div></div>';
@@ -3069,7 +3074,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 75 · 21 Dec 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 76 · 21 Dec 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
@@ -3637,7 +3642,7 @@ function openReceive(preKeys,cuName,editId,opt){opt=opt||{};
 function openReceipt(id){
   const x=S.moneyAll.find(m=>m.id===id)||Object.assign({id},Store.cache[id]);if(!x||!x.type)return;
   if(x.type==='out'){openSheet('<h2>Sent to company</h2><div class="rcpt"><div class="rl"><span>Date</span><b>'+esc(niceDate(x.date))+'</b></div><div class="rl"><span>Method</span><b>'+esc(methodName(x.method))+'</b></div>'+(x.note?'<div class="rl"><span>Note</span><b>'+esc(x.note)+'</b></div>':'')+'<div class="rl tot"><span>Amount</span><b class="num">'+fmt(x.amount)+'</b></div></div>'+
-    ((x.rcpts||[]).length?'<div class="lbl" style="margin-top:12px">Receipts included ('+x.rcpts.length+')</div><div class="card" style="padding:4px 14px">'+x.rcpts.map(r=>{const z=S.moneyAll.find(m=>m.id===r.id)||{};return '<div class="li tap" data-rcpt="'+esc(r.id)+'"><div class="main"><div class="t">'+esc(z.cu||'Deleted receipt')+'</div><div class="s">'+esc([z.no,z.manual?'Manual '+z.manual:'',niceDate(z.date)].filter(Boolean).join(' · '))+(z.amount&&Math.abs(z.amount-r.a)>0.5?' · part of '+fmt(z.amount):'')+'</div></div><div class="amt num">'+fmt(r.a)+'</div></div>'}).join('')+'</div>':'<p class="hint">No receipts are linked to this transfer (made before receipts could be chosen).</p>')+
+    ((x.rcpts||[]).length?'<div class="lbl" style="margin-top:12px">Receipts included ('+x.rcpts.length+')</div><div class="card" style="padding:4px 14px">'+x.rcpts.map(r=>{const z=S.moneyAll.find(m=>m.id===r.id)||{};return '<div class="li tap" data-rcpt="'+esc(r.id)+'"><div class="main"><div class="t">'+esc(z.cu||'Deleted receipt')+'</div><div class="s">'+metaJ([z.no,z.manual?MI('handwrite',z.manual):'',niceDate(z.date)])+(z.amount&&Math.abs(z.amount-r.a)>0.5?' · part of '+fmt(z.amount):'')+'</div></div><div class="amt num">'+fmt(r.a)+'</div></div>'}).join('')+'</div>':'<p class="hint">No receipts are linked to this transfer (made before receipts could be chosen).</p>')+
     '<div class="actions"><button class="btn ghost danger" data-del="'+esc(x.id)+'">Delete</button>'+((x.rcpts||[]).length?'<button class="btn ghost" id="tExp">'+XICON+'Export</button>':'')+'<button class="btn" id="rClose">Close</button></div>',()=>{$('rClose').onclick=closeSheet;if($('tExp'))$('tExp').onclick=()=>exportFlow({title:'Money sent to company',sub:niceDate(x.date),file:'sent_to_company_'+x.date,back:()=>openReceipt(id),build:()=>transferModel(x)})});return}
   const lines=(x.lines||[]).map((l,li)=>{const k=l.k||(x.inv||[])[li];const pp=l.paid!=null&&Math.abs(l.paid-(l.a||0))>0.5;
     return '<div class="rl'+(k?' tap':'')+'"'+(k?' data-inv="'+esc(k)+'"':'')+'><span><b class="num">#'+esc(l.n||'—')+'</b> '+(l.it==='return'?'<span class="pill p-ret">RETURN</span>':'')+(pp?'<span class="pill p-part">PART</span>':'')+' <span class="hint" style="margin:0">'+esc(niceDate(l.d))+'</span></span><b class="num" style="'+(l.it==='return'?'color:var(--ret)':'')+'">'+(l.it==='return'?'−':'')+fmt(pp?l.paid:l.a)+(pp?'<span class="hint" style="margin:0;display:block;font-weight:500">of '+fmt(l.a)+'</span>':'')+(l.disc?'<span class="hint" style="margin:0;display:block;font-weight:600;color:var(--warn)">discount '+(l.dl?esc(l.dl)+' · ':'')+'−'+fmt(l.disc)+'</span>':'')+'</b></div>'}).join('');
@@ -3716,7 +3721,7 @@ function openSearch(q0,y0){S.backToSearch=null;
       const rc=S.money.filter(x=>[x.no,x.manual,x.cu,x.note].some(v=>v&&nzc(v).includes(q))||(x.lines||[]).some(l=>nzc(l.n)===q)).slice(0,30);
       const iv=allInv().map(i=>({i,sc:nzc(i.n)===q?0:nzc(i.n).startsWith(q)?1:nzc(i.cu).startsWith(q)?2:nzc(i.cu).includes(q)?3:nzc(i.n).includes(q)?4:(i.iss&&nzc(i.iss.note+' '+i.iss.cat).includes(q))?5:9})).filter(x=>x.sc<9).sort((a,b)=>a.sc-b.sc).map(x=>x.i).slice(0,60);
       const cs=customers().filter(c=>nzc(c.name).includes(q)).slice(0,8);
-      $('sRes').innerHTML=(cs.length?'<div class="lbl" style="margin:6px 0">Customers</div><div class="card" style="padding:4px 14px">'+cs.map(c=>'<div class="li tap" data-cust="'+esc(c.name)+'">'+avatar(c.ct)+'<div class="main"><div class="t">'+esc(c.name)+'</div><div class="s">'+c.dueN+' unpaid</div></div><div class="amt num">'+fmt(c.due)+'</div></div>').join('')+'</div>':'')+(rc.length?'<div class="lbl" style="margin:6px 0">Receipts</div><div class="card" style="padding:4px 14px">'+rc.map(x=>'<div class="li" data-rcpt="'+esc(x.id)+'" style="cursor:pointer"><div class="av '+(x.type==='in'?'in':'out')+'">'+I(x.type==='in'?'arrowIn':'arrowOut')+'</div><div class="main"><div class="t">'+esc(x.type==='in'?x.cu:'Sent to company')+'</div><div class="s">'+esc([x.no,x.manual?'Manual '+x.manual:'',niceDate(x.date)].filter(Boolean).join(' · '))+'</div></div><div class="amt num">'+fmt(x.amount)+'</div></div>').join('')+'</div>':'')+
+      $('sRes').innerHTML=(cs.length?'<div class="lbl" style="margin:6px 0">Customers</div><div class="card" style="padding:4px 14px">'+cs.map(c=>'<div class="li tap" data-cust="'+esc(c.name)+'">'+avatar(c.ct)+'<div class="main"><div class="t">'+esc(c.name)+'</div><div class="s">'+c.dueN+' unpaid</div></div><div class="amt num">'+fmt(c.due)+'</div></div>').join('')+'</div>':'')+(rc.length?'<div class="lbl" style="margin:6px 0">Receipts</div><div class="card" style="padding:4px 14px">'+rc.map(x=>'<div class="li" data-rcpt="'+esc(x.id)+'" style="cursor:pointer"><div class="av '+(x.type==='in'?'in':'out')+'">'+I(x.type==='in'?'arrowIn':'arrowOut')+'</div><div class="main"><div class="t">'+esc(x.type==='in'?x.cu:'Sent to company')+'</div><div class="s">'+metaJ([x.no,x.manual?MI('handwrite',x.manual):'',niceDate(x.date)])+'</div></div><div class="amt num">'+fmt(x.amount)+'</div></div>').join('')+'</div>':'')+
         (iv.length?'<div class="lbl" style="margin:10px 0 6px">Invoices</div><div class="card" style="padding:4px 14px">'+iv.map(i=>'<div class="li" data-inv="'+i.k+'" style="cursor:pointer"><div class="av '+(i.it==='return'?'r':'s')+'">'+I(i.it==='return'?'undo':'fileText')+'</div><div class="main"><div class="t">#'+esc(i.n||'—')+' · '+esc(i.cu)+'</div><div class="s">'+esc(niceDate(invDate(i)))+' · '+(i.st==='paid'?'Settled':'Unpaid')+'</div></div><div class="amt num" style="'+(i.it==='return'?'color:var(--ret)':'')+'">'+(i.it==='return'?'−':'')+fmt(i.a)+'</div></div>').join('')+'</div>':'')+
         (!rc.length&&!iv.length&&!cs.length?'<div class="empty"><b>No matches</b><span>Check the number and try again.</span></div>':'')};
     $('sQ').addEventListener('input',()=>{S.lastSearch=$('sQ').value;run()});
@@ -3776,7 +3781,7 @@ function openTransfer(){
       $('tUns').textContent=fmt(U.reduce((s,o)=>s+o.left,0));
       $('tPick').innerHTML=L.length?L.map(o=>{const x=o.x,k=kind(o),on=!!pick[x.id];
         return '<label class="pkrow'+(on?' sel':'')+'"><input type="checkbox" data-t="'+esc(x.id)+'"'+(on?' checked':'')+'><span class="grow"><span class="pkt"><b>'+esc(x.cu)+'</b>'+(x.hold?'<span class="pill p-old">ON HOLD</span>':'')+(x.partial||x.agreed?'<span class="pill p-part">PARTIAL</span>':'')+(o.sent>0?'<span class="pill p-part">'+fmt(o.sent)+' SENT</span>':'')+(x.cheque&&x.cheque.status==='pending'?'<span class="pill p-old">CHEQUE</span>':'')+'</span>'+
-          '<span class="pks">'+esc([x.no,x.manual?'Manual '+x.manual:'',niceDate(x.date),methodName(x.method)].filter(Boolean).join(' · '))+'</span></span>'+
+          '<span class="pks">'+metaJ([x.no,x.manual?MI('handwrite',x.manual):'',niceDate(x.date),methodName(x.method)])+'</span></span>'+
           '<span class="pkr"><b class="num">'+fmt(o.left)+'</b>'+(on?'<input class="inp num tpart" data-tp="'+esc(x.id)+'" inputmode="decimal" placeholder="send all" value="'+(part[x.id]!=null?esc(part[x.id]):'')+'">':'')+'</span></label>'}).join(''):'<div class="empty" style="padding:18px"><b>Nothing here</b><span>'+(U.length?'Try another filter.':'All received money has been sent.')+'</span></div>';
       calc()};
     const calc=()=>{const t=sel().reduce((s,r)=>s+r.a,0);if(!amtTouched)$('tAmt').value=t?Math.round(t*100)/100:'';
