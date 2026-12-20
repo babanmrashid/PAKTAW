@@ -2454,7 +2454,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 63 · 20 Dec 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 64 · 20 Dec 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
@@ -3107,11 +3107,30 @@ function unsentOf(x,sm){if(x.type!=='in'||x.status==='draft'||x.bounced)return 0
   const got=((sm||sentMap())[x.id]||{}).a||0;return Math.max(0,Math.round((x.amount-got)*100)/100)}
 function unsentList(){const sm=sentMap();return S.money.filter(x=>x.type==='in').map(x=>({x,left:unsentOf(x,sm),sent:(sm[x.id]||{}).a||0})).filter(o=>o.left>0.5).sort((a,b)=>(a.x.date||'').localeCompare(b.x.date||''))}
 function transferModel(o){const C=S.company||{};const ls=(o.rcpts||[]).map(r=>{const x=S.moneyAll.find(z=>z.id===r.id)||{};return {x,a:r.a}});
-  return {title:'Money sent to company',meta:[niceDate(o.date),methodName(o.method)+(o.note?' - '+o.note:''),C.rep?'Sent by '+C.rep:''].filter(Boolean),company:C,blocks:[
-    {type:'kv',cols:3,items:[['Amount sent',o.amount,'brand'],['Receipts',String(ls.length)],['Customers',String(new Set(ls.map(l=>l.x.cu)).size)]]},
-    {type:'table',title:'Receipts included',sub:ls.length+' receipts',cols:[{t:'Date',w:1.4},{t:'Receipt',w:1.2,b:1},{t:'Manual no.',w:1.1},{t:'Customer',w:3},{t:'Method',w:1.2},{t:'Received',w:1.6,r:1},{t:'Sent now',w:1.6,r:1}],
-      rows:ls.map(l=>[niceDate(l.x.date),l.x.no||'-',l.x.manual||'-',l.x.cu||'',methodName(l.x.method),l.x.amount||0,l.a]),foot:['Total','','','','',ls.reduce((s,l)=>s+(l.x.amount||0),0),ls.reduce((s,l)=>s+l.a,0)]}].concat(
-    Math.abs(o.amount-ls.reduce((s,l)=>s+l.a,0))>0.5?[{type:'text',body:'Other money included in this transfer (not linked to a receipt): '+fmt(o.amount-ls.reduce((s,l)=>s+l.a,0))}]:[])}}
+  const xs=ls.map(l=>l.x).filter(x=>x.id);const sum=f=>xs.reduce((s,x)=>s+(f(x)||0),0);
+  const lines=xs.flatMap(x=>(x.lines||[]).map(l=>({x,l})));const sales=lines.filter(o=>o.l.it!=='return'),rets=lines.filter(o=>o.l.it==='return');
+  const linked=ls.reduce((s,l)=>s+l.a,0),other=o.amount-linked;
+  const blocks=[
+    {type:'kv',cols:3,items:[['Amount sent',o.amount,'brand'],['Receipts',String(ls.length)],['Customers',String(new Set(xs.map(x=>x.cu)).size)],
+      ['Sales invoices settled',String(sales.length)],['Returned invoices deducted',String(rets.length),rets.length?'neg':''],['Total discount',sum(x=>x.discount)]]},
+    {type:'kv',cols:4,items:[['Sales total',sum(x=>x.sales)],['Returns deducted',-Math.abs(sum(x=>x.returns)),'neg'],['Discounts',-Math.abs(sum(x=>x.discount)),'neg'],['Collected',sum(x=>x.amount),'brand']]},
+    {type:'table',title:'Receipts included',sub:ls.length+' receipts',cols:[{t:'Date',w:1.75},{t:'Receipt',w:1.75,b:1},{t:'Manual',w:1.25},{t:'Customer',w:2.5},{t:'Sales',w:1.6,r:1},{t:'Returns',w:1.4,r:1},{t:'Discount',w:1.3,r:1},{t:'Received',w:1.6,r:1},{t:'Sent now',w:1.6,r:1}],
+      rows:ls.map(l=>[niceDate(l.x.date),l.x.no||'-',l.x.manual||'-',l.x.cu||'',l.x.sales||0,l.x.returns?-Math.abs(l.x.returns):0,l.x.discount?-Math.abs(l.x.discount):0,l.x.amount||0,l.a]),
+      foot:['Total','','','',sum(x=>x.sales),-Math.abs(sum(x=>x.returns)),-Math.abs(sum(x=>x.discount)),sum(x=>x.amount),linked]},
+    {type:'table',title:'Sales invoices settled',sub:sales.length+' invoices',pageBreak:sales.length>12,cols:[{t:'Receipt',w:1.2,b:1},{t:'Customer',w:2.6},{t:'Invoice no.',w:1.3,b:1},{t:'Invoice date',w:1.4},{t:'Amount',w:1.5,r:1},{t:'Discount',w:1.3,r:1},{t:'Paid',w:1.5,r:1}],
+      rows:sales.map(({x,l})=>[x.no||'-',x.cu||'',String(l.n||'-')+(l.paid!=null&&Math.abs(l.paid-(l.a||0))>0.5?' (part)':''),niceDate(l.d),l.a||0,l.disc?-Math.abs(l.disc):0,l.paid!=null?l.paid:(l.a||0)-(l.disc||0)]),
+      foot:['Total','','','',sales.reduce((s,o)=>s+(o.l.a||0),0),-Math.abs(sales.reduce((s,o)=>s+(o.l.disc||0),0)),sales.reduce((s,o)=>s+(o.l.paid!=null?o.l.paid:(o.l.a||0)-(o.l.disc||0)),0)]}];
+  if(rets.length)blocks.push({type:'table',title:'Returned invoices deducted',sub:rets.length+' returns',cols:[{t:'Receipt',w:1.2,b:1},{t:'Customer',w:2.6},{t:'Return no.',w:1.3,b:1},{t:'Return date',w:1.4},{t:'Note',w:2.2},{t:'Amount',w:1.5,r:1}],
+      rows:rets.map(({x,l})=>{const k=(S.known||{})[l.k]||{};return [x.no||'-',x.cu||'',String(l.n||'-')+(k.manual?' (by hand)':''),niceDate(l.d),k.manual&&k.c?(k.c[7]||''):'',-Math.abs(l.a||0)]}),
+      foot:['Total','','','','',-Math.abs(rets.reduce((s,o)=>s+(o.l.a||0),0))]});
+  if(Math.abs(other)>0.5)blocks.push({type:'text',body:'Other money included in this transfer (not linked to a receipt): '+fmt(other)});
+  if(o.note)blocks.push({type:'text',body:'Note: '+o.note});
+  xs.forEach((x,i)=>{const b=receiptBlock(x);if(i===0)b.pageBreak=true;blocks.push(b)});
+  const ph=xs.flatMap(photoItems).filter(it=>!it.ph.type||it.ph.type==='image');
+  const rf=rets.map(({x,l})=>({x,l,k:(S.known||{})[l.k]||{}})).filter(o=>o.k.file&&(!o.k.file.type||o.k.file.type==='image')).map(o=>({ph:o.k.file,caption:'Return '+o.l.n+'   '+o.x.cu,right:fmt(-Math.abs(o.l.a||0)),sub:'Deducted on receipt '+(o.x.no||'')+'  -  '+niceDate(o.l.d)}));
+  if(ph.length)blocks.push({type:'images',title:'Attachments - manual receipt photos',sub:ph.length+' photos',pageBreak:true,perPage:2,items:ph});
+  if(rf.length)blocks.push({type:'images',title:'Attachments - returned invoice photos',sub:rf.length+' photos',pageBreak:true,perPage:2,items:rf});
+  return {title:'Money sent to company',meta:[niceDate(o.date),methodName(o.method)+(o.note?' - '+o.note:''),C.rep?'Sent by '+C.rep:''].filter(Boolean),company:C,blocks}}
 function openTransfer(){
   const cash=S.money.reduce((s,x)=>s+(x.type==='in'?x.amount:-x.amount),0);
   openSheet(
