@@ -714,6 +714,25 @@ textarea.inp{min-height:96px}
 .rphoto+.rphoto,a+a .rphoto{margin-top:8px}
 .p-chk{background:#1a9a52;color:#fff}
 #hNew{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#hNew .btn{padding:10px 6px;font-size:.8125rem;gap:5px;white-space:nowrap;background:var(--surface);border-color:transparent;box-shadow:var(--shadow)}#hNew .btn .ico{width:16px;height:16px}
+
+/* v66 polish: denser, calmer lists */
+#list{display:flex;flex-direction:column;gap:0;background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
+#list>.row{border-radius:0;box-shadow:none;border:0;border-bottom:1px solid var(--line);padding:10px 6px 10px 12px;gap:10px}
+#list>.row:last-of-type{border-bottom:0}
+#list>.row.sel{background:color-mix(in srgb,var(--mint) 12%,var(--surface))}
+#list>.row.r-iss{box-shadow:inset 3px 0 0 var(--warn)}
+#list .tico{width:34px;height:34px;border-radius:11px}
+#list .rt{font-size:.9375rem;line-height:1.25}
+#list .rs{font-size:.75rem;line-height:1.35}
+#list .rnote{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#list .ramt{font-size:.9375rem;white-space:nowrap}
+#list>.card{box-shadow:none}
+.morebtn{margin:10px;align-self:center}
+#hTop .li{align-items:center}
+#hTop .rcol{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+#hTop .rcol .amt{white-space:nowrap}
+#hTop .main .t{overflow-wrap:normal;word-break:normal;line-height:1.25}
+.num,.amt,.ramt{font-variant-numeric:tabular-nums}
 </style>
 
 <div class="app">
@@ -960,7 +979,7 @@ const Store={db:null,uid:null,cache:{},
     if(this.db)await this.db.collection('data/users/'+this.uid).doc(id).delete();
     else{try{localStorage.setItem('paktaw',JSON.stringify(this.cache))}catch(e){}}}
 };
-function rebuild(){
+function rebuild(){S._gen=(S._gen||0)+1;
   S.lastup={};const known={},paid={},money=[],issues={},manualR=[];let ex=null,lastH=null,lastAt=0,lastAmt=-1;
   const ents=Object.entries(Store.cache).sort((a,b)=>((a[1]&&a[1].at)||0)-((b[1]&&b[1].at)||0));
   for(const [id,d] of ents){
@@ -1021,7 +1040,7 @@ function rebuild(){
   if(ex&&!S.userEx)S.excluded=ex;
   applyBrand();
   checkLockOnLoad();
-  if(!S.odToast&&Object.keys(S.known).length){S.odToast=1;const n=overdueList().length;if(n)setTimeout(()=>toast(n+' unpaid invoice'+(n>1?'s have':' has')+' passed '+OD()+' days'),700)}
+  if(!S.odToast&&Object.keys(S.known).length){S.odToast=1;let seen='';try{seen=localStorage.getItem('paktaw_odtoast')||'';localStorage.setItem('paktaw_odtoast',today())}catch(e){}if(seen!==today()){const n=overdueList().length;if(n)setTimeout(()=>toast(n+' unpaid invoice'+(n>1?'s have':' has')+' passed '+OD()+' days'),700)}}
   if(!S.rows.length&&lastH){S.headers=lastH;S.amtIdx=lastAmt}
   if(!S.rows.length)S.scope='all';
   render();
@@ -1106,7 +1125,9 @@ function parseDate(s){
 function hash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
   return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0')}
-const fmt=n=>{if(n==null||isNaN(n))return '—';if(Math.abs(n)<0.005)n=0;return n.toLocaleString('en-US',{maximumFractionDigits:2})};
+const _nf0=new Intl.NumberFormat('en-US',{maximumFractionDigits:0}),_nf2=new Intl.NumberFormat('en-US',{maximumFractionDigits:2});
+/* dinar amounts of 1,000 or more show without fils; small amounts and percentages keep 2 decimals */
+const fmt=n=>{if(n==null||isNaN(n))return '—';if(Math.abs(n)<0.005)n=0;return (Math.abs(n)>=1000?_nf0:_nf2).format(n)};
 const compact=n=>{const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(1)+'B':a>=1e6?(n/1e6).toFixed(1)+'M':a>=1e3?Math.round(n/1e3)+'k':String(Math.round(n))};
 const nz=v=>normDigits(String(v??'')).toLowerCase().replace(/[.,_\-\/()]+/g,' ').replace(/\s+/g,' ').trim();
 const nzc=v=>nz(v).replace(/\s/g,'');
@@ -1373,7 +1394,12 @@ const isHid=n=>!!(S.hidden&&S.hidden[cuKey(n)]);
 function invView(i){const al=(S.alloc&&S.alloc[i.k])||0;let a=i.a,part=0,st=S.paid[i.k]?'paid':'due';
   if(st==='due'&&al&&i.it==='sale'&&a!=null){const a0=i.a0??i.a;a=Math.max(0,Math.round(Math.min(i.a,a0-al)*100)/100);part=Math.round((i.a-a)*100)/100;if(a<=0.5){st='paid';a=i.a;part=0}}
   return Object.assign({},i,{a,orig:i.a,part,st,iss:issOf(i.k)})}
-function allInv(all){return Object.values(S.known).filter(i=>all||!isHid(i.cu)).map(invView)}
+const _inv={};/* invoice views are rebuilt only when the data behind them changes */
+function allInv(all){const sig=[S.known,S.paid,S.alloc,S.issues,S.hidden,S._gen];const c=_inv[all?1:0];
+  if(c&&c.sig.every((v,i)=>v===sig[i]))return c.list.slice();
+  const hid=new Map();const h=n=>{let v=hid.get(n);if(v===undefined){v=isHid(n);hid.set(n,v)}return v};
+  const list=Object.values(S.known).filter(i=>all||!h(i.cu)).map(invView);_inv[all?1:0]={sig,list};return list.slice()}
+allInv.clear=()=>{delete _inv[0];delete _inv[1]};
 const issOf=k=>{const x=(S.issues||{})[k];return x&&!x.res?x:null};
 const ORD=()=>(S.meta&&S.meta.order)||'grouped';
 function orderInv(list){const byDate=(a,b)=>invDate(a).localeCompare(invDate(b))||String(a.n).localeCompare(String(b.n),undefined,{numeric:true});
@@ -1497,7 +1523,7 @@ function renderHome(){
   $('hRetM').textContent=fmt(retM.reduce((s,i)=>s+(i.a||0),0));$('hRetMs').textContent=retM.length+' returned invoice'+(retM.length===1?'':'s');
   const top=customers().filter(c=>c.due>0).sort((a,b)=>b.due-a.due).slice(0,5);
   const mx=top.length?top[0].due:1;
-  $('hTop').innerHTML=top.length?top.map(c=>'<div class="li tap" data-cust="'+esc(c.name)+'">'+avatar(c.ct)+'<div class="main"><div class="t">'+esc(c.name)+'</div><div class="s">'+(c.ct==='pharmacy'?'Pharmacy':'Medicine warehouse')+' · '+c.dueN+' unpaid</div><div class="minibar"><i style="width:'+(c.due/mx*100)+'%"></i></div></div><div class="amt num">'+fmt(c.due)+'</div>'+'<span class="stpair"><button type="button" class="stbtn" data-stmt="'+esc(c.name)+'" aria-label="Statement PDF for '+esc(c.name)+'"><span class="xi pdf">PDF</span></button><button type="button" class="stbtn" data-stmtx="'+esc(c.name)+'" aria-label="Statement Excel for '+esc(c.name)+'"><span class="xi xls">XLS</span></button></span>'+'</div>').join('')
+  $('hTop').innerHTML=top.length?top.map(c=>'<div class="li tap" data-cust="'+esc(c.name)+'">'+avatar(c.ct)+'<div class="main"><div class="t">'+esc(c.name)+'</div><div class="s">'+esc(ctShort(c.ct))+' · '+c.dueN+' unpaid</div><div class="minibar"><i style="width:'+(c.due/mx*100)+'%"></i></div></div><div class="rcol"><div class="amt num">'+fmt(c.due)+'</div>'+'<span class="stpair"><button type="button" class="stbtn" data-stmt="'+esc(c.name)+'" aria-label="Statement PDF for '+esc(c.name)+'"><span class="xi pdf">PDF</span></button><button type="button" class="stbtn" data-stmtx="'+esc(c.name)+'" aria-label="Statement Excel for '+esc(c.name)+'"><span class="xi xls">XLS</span></button></span></div>'+'</div>').join('')
     :'<div class="empty"><b>No one owes you anything</b><span>Upload a statement to see who has unpaid invoices.</span></div>';
   const od=overdueList(),soon=soonList();
   $('hOd').hidden=!od.length&&!soon.length;
@@ -1570,7 +1596,7 @@ function renderInvoices(){
   if(!show.length){
     L.innerHTML='<div class="card"><div class="empty"><span class="eic">'+I(items.length?'checkCircle':'inbox')+'</span><b>'+(!items.length?'No invoices yet':S.tab==='due'?'All clear':'Nothing settled yet')+'</b><span>'+(!items.length?'Upload a PDF or Excel statement above to get started.':S.tab==='due'?'Every invoice in this view is settled.':'Settle invoices by receiving a payment or tapping “Mark settled”.')+'</span></div></div>';
   }else{
-    L.innerHTML=show.slice(0,400).map(i=>{
+    const lim=S.invLim||120;L.innerHTML=show.slice(0,lim).map(i=>{
       const h=i.h||S.headers;
       const ni=h.findIndex(x=>/^note$|item|desc|البيان|ملاحظ/i.test(x));const note=ni>=0&&ni!==i.ai?i.c[ni]:'';
       const odp=(isOD(i)?'<span class="pill p-od">'+ageOf(i)+' DAYS</span>':'')+(i.part>0&&i.st!=='paid'?'<span class="pill p-part">PART PAID</span>':'');
@@ -1581,7 +1607,7 @@ function renderInvoices(){
         '<div class="rmain"><div class="rt"><span class="link" data-cust="'+esc(i.cu)+'">'+esc(i.cu)+'</span>'+issPill(i)+'</div><div class="rs">'+sub+'</div>'+isn+'</div>'+
         '<div class="rright"><div class="ramt num '+(i.it==='return'?'neg':'')+'">'+(i.it==='return'&&i.a!=null?'−':'')+fmt(i.a)+'</div><div class="pills">'+st+'</div></div>'+
         '<button type="button" class="chevbtn" data-inv="'+i.k+'" aria-label="Invoice details"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg></button></div>';
-    }).join('')+(show.length>400?'<p class="hint">Showing 400 of '+show.length+'. Use search to narrow down.</p>':'');
+    }).join('')+(show.length>lim?'<button type="button" class="btn ghost morebtn" id="moreInv">Show more · '+fmt(Math.min(300,show.length-lim))+' of '+fmt(show.length-lim)+' left</button>':'');
   }
   $('selAll').textContent=show.length&&show.every(i=>S.sel.has(i.k))?'Clear selection':'Select all';
   const sel=$('amtCol');sel.innerHTML='<option value="-1">None</option>'+S.headers.map((h,i)=>'<option value="'+i+'">'+esc(h)+'</option>').join('');sel.value=S.amtIdx;sel.disabled=!S.rows.length;
@@ -2454,7 +2480,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 65 · 20 Dec 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 66 · 20 Dec 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
@@ -2951,10 +2977,10 @@ function openReceive(preKeys,cuName,editId,opt){opt=opt||{};
       if(e.target.closest('.idbox'))return;
       const f=e.target.closest('[data-flag]');if(f){e.preventDefault();flagOpen=flagOpen===f.dataset.flag?null:f.dataset.flag;pick();if(flagOpen)setTimeout(()=>$('qNote')&&$('qNote').focus(),30);return}
       if(e.target.closest('#qCancel')){flagOpen=null;pick();return}
-      if(e.target.closest('#qDel')){const k=flagOpen;try{await setIssue([k],()=>null);delete S.issues[k];flagOpen=null;pick();toast('Back to normal. You can tick it now.')}catch(x){toast('Couldn’t save.')}return}
-      if(e.target.closest('#qRes')){const k=flagOpen;try{await setIssue([k],o=>o?Object.assign({},o,{res:{note:'Resolved while receiving payment',at:Date.now()}}):null);S.issues[k]=Object.assign({},S.issues[k],{res:{at:Date.now()}});flagOpen=null;pick();toast('Issue resolved')}catch(x){toast('Couldn’t save.')}return}
+      if(e.target.closest('#qDel')){const k=flagOpen;try{await setIssue([k],()=>null);delete S.issues[k];allInv.clear();flagOpen=null;pick();toast('Back to normal. You can tick it now.')}catch(x){toast('Couldn’t save.')}return}
+      if(e.target.closest('#qRes')){const k=flagOpen;try{await setIssue([k],o=>o?Object.assign({},o,{res:{note:'Resolved while receiving payment',at:Date.now()}}):null);S.issues[k]=Object.assign({},S.issues[k],{res:{at:Date.now()}});allInv.clear();flagOpen=null;pick();toast('Issue resolved')}catch(x){toast('Couldn’t save.')}return}
       if(e.target.closest('#qSave')){const k=flagOpen;const note=$('qNote').value.trim(),cat=$('qCat').value;if(!note){$('qNote').focus();toast('Write a short note first.');return}
-        try{await setIssue([k],o=>({cat,note,amt:null,at:o&&!o.res?o.at:Date.now(),res:null}));S.issues=S.issues||{};S.issues[k]={cat,note,at:Date.now(),res:null};chosen.delete(k);flagOpen=null;pick();toast('Issue saved · invoice left out of this payment')}catch(x){toast('Couldn’t save.')}return}
+        try{await setIssue([k],o=>({cat,note,amt:null,at:o&&!o.res?o.at:Date.now(),res:null}));allInv.clear();S.issues=S.issues||{};S.issues[k]={cat,note,at:Date.now(),res:null};chosen.delete(k);flagOpen=null;pick();toast('Issue saved · invoice left out of this payment')}catch(x){toast('Couldn’t save.')}return}
     });
     $('fPick').addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox')return;if(!ed)amtTouched=false;if(c.checked)chosen.add(c.value);else{chosen.delete(c.value);delete idisc[c.value];if(discOpen===c.value)discOpen=null}pick()});
     $('fDisc').addEventListener('input',calc);
@@ -3877,8 +3903,9 @@ function openNewCustomer(pre){
       catch(e){$('ncSave').disabled=false;err('Couldn’t save ('+(e.code||'error')+').')}}});
 }
 /* ================= events ================= */
-function route(){noKb();const v=(location.hash||'#home').slice(1);S.view=['home','invoices','money','reports'].includes(v)?v:'home';S.sel.clear();render();window.scrollTo(0,0)}
+function route(){noKb();S.invLim=0;const v=(location.hash||'#home').slice(1);S.view=['home','invoices','money','reports'].includes(v)?v:'home';S.sel.clear();render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
+document.addEventListener('click',e=>{if(e.target.closest('#moreInv')){S.invLim=(S.invLim||120)+300;render()}});
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-act]');if(a){const k=a.dataset.act;if(k==='receive')openReceive();if(k==='transfer')openTransfer();if(k==='upload'){location.hash='invoices';setTimeout(()=>{$('upCard').open=true;$('upCard').scrollIntoView({block:'start',behavior:'smooth'})},60)}if(k==='issues')goInv({tab:'issues'});if(k==='daily')openDaily();if(k==='visits')openVisits();if(k==='cheques')openCheques();if(k==='stmts')openStatements();if(k==='appts')openAppts();if(k==='monthend')openMonthEnd();if(k==='pdf')openPdfSheet();if(k==='newcust')openNewCustomer();if(k==='newsale')openNewInvoice('','sale',closeSheet);if(k==='newret')openNewInvoice('','return',closeSheet)}
   const mx=e.target.closest('[data-mexp]');if(mx){exportMgmt(mx.dataset.mexp);return}
