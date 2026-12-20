@@ -872,6 +872,67 @@ body{font-family:var(--f-b);letter-spacing:-.005em}
 .bigexp .xi+.xi{margin-left:-12px;transform:rotate(6deg)}
 .cx3 b{font-size:.8125rem;white-space:nowrap;overflow:visible;letter-spacing:-.01em}.cx3>div{padding:0 6px}
 .gic.xlsg{background:#E3F4EC;color:#1D8A55}
+
+/* ===== v73: Liquid Glass ===== */
+:root{--muted:#545458;--brand:#08704D;--warn:#7A4800;--ret:#B71C1C;--bg:#EEF3F1;--surface:rgba(255,255,255,.62);--surface-2:rgba(118,118,128,.12);--line:rgba(16,35,28,.12);
+  --glass-b:rgba(255,255,255,.78);--glass-hi:rgba(255,255,255,.95);--glass-sh:0 8px 24px rgba(16,40,32,.10);--glass-blur:blur(22px) saturate(180%);
+  --sheet:rgba(244,248,246,.86);--solid:#FFFFFF;
+  --blobs:radial-gradient(420px 360px at -8% -4%,rgba(130,214,176,.85),transparent 70%),radial-gradient(380px 380px at 112% 30%,rgba(160,192,255,.7),transparent 70%),radial-gradient(420px 380px at 0% 100%,rgba(255,206,168,.6),transparent 70%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#060A09;--surface:rgba(40,44,46,.55);--surface-2:rgba(118,118,128,.24);--line:rgba(255,255,255,.10);
+  --glass-b:rgba(255,255,255,.12);--glass-hi:rgba(255,255,255,.10);--glass-sh:0 10px 28px rgba(0,0,0,.45);--sheet:rgba(22,26,25,.88);--solid:#1C1C1E;
+  --blobs:radial-gradient(420px 360px at -8% -4%,rgba(20,110,76,.55),transparent 70%),radial-gradient(380px 380px at 112% 30%,rgba(40,70,140,.45),transparent 70%),radial-gradient(420px 380px at 0% 100%,rgba(120,60,20,.35),transparent 70%)}}
+:root[data-theme="dark"]{--bg:#060A09;--surface:rgba(40,44,46,.55);--surface-2:rgba(118,118,128,.24);--line:rgba(255,255,255,.10);
+  --glass-b:rgba(255,255,255,.12);--glass-hi:rgba(255,255,255,.10);--glass-sh:0 10px 28px rgba(0,0,0,.45);--sheet:rgba(22,26,25,.88);--solid:#1C1C1E;
+  --blobs:radial-gradient(420px 360px at -8% -4%,rgba(20,110,76,.55),transparent 70%),radial-gradient(380px 380px at 112% 30%,rgba(40,70,140,.45),transparent 70%),radial-gradient(420px 380px at 0% 100%,rgba(120,60,20,.35),transparent 70%)}
+body{background:var(--blobs),var(--bg);background-attachment:fixed;background-repeat:no-repeat}
+/* the glass surface */
+.card,.hero,.ggrp,.cxbal,#list,.tile,.stile,.kpi,.iconbtn,.shbtn,.xopt,.selbar,.limwarn,.vernone,.retbox,.inlineiss,.calc,.restore,.nudge,.cxa>svg,.cxa>.ico,
+.btn:not(.pri):not(.danger),.seg,.chip,.chipbtn,.pkhead+.pick,.pick,.issbox{
+  background:var(--surface)!important;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+  border:1px solid var(--glass-b)!important;box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-sh)!important}
+.card .card,.ggrp .card,.card .btn:not(.pri),.sheet .card .btn:not(.pri),.card .seg,.calc .calc{box-shadow:inset 0 1px 0 var(--glass-hi)!important}
+.card,.hero,.ggrp,.cxbal,#list,.tile,.stile,.kpi{border-radius:22px!important}
+.btn{border-radius:999px!important}
+.btn.sm{border-radius:999px!important}
+.iconbtn{border-radius:50%!important;width:42px;height:42px}
+/* primary: green glass */
+.btn.pri,.selbar .btn.pri,.hero .btn.pri,#fMatchT.on,.cxa.pri>svg,.cxa.pri>.ico{background:linear-gradient(180deg,#1FA673,#0A7A55)!important;color:#fff!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 20px rgba(10,122,85,.32)!important}
+.btn.danger:not(.ghost),.btn.pri.danger{background:linear-gradient(180deg,#D93A3A,#B71C1C)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 8px 20px rgba(183,28,28,.28)!important}
+/* segmented control: glass track, bright pill */
+.seg{border-radius:999px!important;padding:3px}
+.seg button{border-radius:999px}
+.seg button[aria-pressed="true"]{background:var(--solid)!important;box-shadow:0 2px 8px rgba(0,0,0,.12)!important}
+/* list rows sit on the glass */
+.li,.grow2{background:transparent}
+.ggrp.lst,.card.flat{background:var(--surface)!important}
+/* settings-style list icons: solid colour, white glyph */
+.gic{border-radius:9px;color:#fff!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.gic.green{background:linear-gradient(180deg,#22B07A,#0A7A55)}.gic.blue{background:linear-gradient(180deg,#4D8FE6,#2563C9)}.gic.red{background:linear-gradient(180deg,#F05252,#C62828)}
+.gic.amber{background:linear-gradient(180deg,#F2A93B,#D08000)}.gic.purple{background:linear-gradient(180deg,#9B6BF0,#7C3AED)}.gic.grey{background:linear-gradient(180deg,#9A9AA2,#6E6E76)}
+.gic.wa{background:linear-gradient(180deg,#3BE07A,#1FB85A)}.gic.xlsg{background:linear-gradient(180deg,#2BA36B,#1D8A55)}
+/* WhatsApp tile */
+.xi.wa{background:linear-gradient(180deg,#3BE07A,#1FB85A)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 10px rgba(31,184,90,.35)!important}
+/* file icons: glass page */
+.xi.pdf,.xi.xls{background:linear-gradient(to bottom,var(--surface) 0 44%,var(--xc) 44% 72%,var(--surface) 72%)!important;-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid var(--glass-b)!important;box-shadow:inset 0 1px 0 var(--glass-hi),0 4px 12px rgba(16,40,32,.10)!important}
+.xi::after{background:linear-gradient(225deg,transparent 0 50%,var(--glass-hi) 50%)!important;border-color:var(--glass-b)!important}
+/* sheets are frosted glass */
+.sheet,.sheet:has(.ggrp),.sheet:has(.cxbal){background:var(--sheet)!important;-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border-radius:26px 26px 0 0!important;border-top:1px solid var(--glass-b)}
+.sheet .sbar,.sheet:has(.ggrp) .sbar,.sheet:has(.cxbal) .sbar{background:transparent!important}
+/* inputs: clear glass */
+.inp{background:rgba(255,255,255,.7);border:1px solid var(--glass-b)}
+:root[data-theme="dark"] .inp{background:rgba(255,255,255,.06)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .inp{background:rgba(255,255,255,.06)}}
+/* floating tab bar */
+.nav{left:12px!important;right:12px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;border-radius:32px!important;padding:6px!important;
+  background:var(--surface)!important;-webkit-backdrop-filter:blur(26px) saturate(180%)!important;backdrop-filter:blur(26px) saturate(180%)!important;border:1px solid var(--glass-b)!important;box-shadow:inset 0 1px 0 var(--glass-hi),0 10px 30px rgba(16,40,32,.16)!important}
+.nav a{border-radius:26px!important;padding:6px 0 5px!important}
+.nav a[aria-current="page"]{background:var(--solid)!important;box-shadow:0 2px 10px rgba(0,0,0,.10)}
+@media (min-width:600px){.nav{left:50%!important;right:auto!important}}
+/* hero numbers and avatar */
+.cxav{background:var(--surface);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);border:1px solid var(--glass-b);box-shadow:inset 0 1px 0 var(--glass-hi),var(--glass-sh)}
+/* menus and toasts stay solid enough to read */
+.toast{-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+@media (prefers-reduced-transparency:reduce){:root{--surface:var(--solid)!important;--sheet:var(--solid)!important}}
 /* v66 polish: denser, calmer lists */
 #list{display:flex;flex-direction:column;gap:0;background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 #list>.row{border-radius:0;box-shadow:none;border:0;border-bottom:1px solid var(--line);padding:10px 6px 10px 12px;gap:10px}
@@ -2886,7 +2947,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 72 · 20 Dec 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 73 · 21 Dec 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
