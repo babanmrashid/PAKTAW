@@ -819,6 +819,36 @@ body{font-family:var(--f-b);letter-spacing:-.005em}
 /* sheets */
 .sheet{border-radius:14px 14px 0 0}
 .selbar{border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.16)}
+
+/* v71: grouped rows, customer & invoice sheets, share button */
+.ghd{margin:18px 16px 6px;font-size:.8125rem;color:var(--muted);font-weight:500;letter-spacing:.02em;text-transform:uppercase}
+.ggrp{background:var(--surface);border-radius:14px;overflow:hidden}
+.ggrp.lst{padding:0 14px}.ggrp.lst .li:first-child{border-top:0}
+.grow2{display:flex;align-items:center;gap:12px;width:calc(100% - 16px);margin-left:16px;padding:11px 14px 11px 0;border:0;border-bottom:.5px solid var(--line);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer;min-height:48px;box-sizing:border-box}
+.grow2:last-child{border-bottom:0}.grow2.static{cursor:default}.grow2.danger .gt{color:var(--ret)}
+.grow2 .gt{flex:1;min-width:0;font-size:1rem;font-weight:500}.grow2 .gt small{display:block;font-size:.8125rem;color:var(--muted);font-weight:400}
+.grow2 .gv{font-size:.9375rem;color:var(--muted);text-align:right;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grow2 .gv.ink{color:var(--ink)}.grow2 .gv.late{color:var(--ret);font-weight:600}
+.grow2 .gch{color:#C4C4C7;display:flex}.grow2 .gch svg{width:15px;height:15px}
+.gic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none}.gic .ico,.gic svg{width:17px;height:17px}
+.gic.green{background:var(--mint-soft);color:var(--brand)}.gic.blue{background:var(--info-soft);color:var(--info)}.gic.red{background:var(--ret-soft);color:var(--ret)}
+.gic.amber{background:var(--warn-soft);color:var(--warn)}.gic.purple{background:color-mix(in srgb,#7C3AED 14%,var(--surface));color:#7C3AED}.gic.grey{background:var(--surface-2);color:var(--muted)}.gic.wa{background:#E3F7E9;color:#1FA855}
+.cxhead{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding-top:4px}
+.cxhead h2{margin:6px 0 0;font-size:1.6rem;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+.cxav{width:72px;height:72px;border-radius:50%;background:var(--mint-soft);color:var(--brand);display:grid;place-items:center;font-size:1.6rem;font-weight:700}
+.cxsub{color:var(--muted);font-size:.9375rem}
+.cxacts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+.cxa{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;font:inherit;font-size:.75rem;font-weight:600;color:var(--brand);text-decoration:none;cursor:pointer}
+.cxa>svg,.cxa>.ico{box-sizing:content-box;width:24px;height:24px;padding:16px 0;width:100%;max-width:none;background:var(--surface);border-radius:14px}
+.cxa.pri>svg,.cxa.pri>.ico{background:var(--brand);color:#fff}
+.cxbal{background:var(--surface);border-radius:14px;padding:16px;margin-top:14px;display:flex;flex-direction:column;gap:2px}
+.cxbt{display:flex;justify-content:space-between;gap:10px;font-size:.8125rem;color:var(--muted)}.cxbt .late{color:var(--ret);font-weight:600}.cxbt .pos{color:var(--brand);font-weight:600}
+.cxbig{font-size:2.125rem;font-weight:700;letter-spacing:-.025em}.cxbig small{font-size:.9375rem;color:var(--muted);font-weight:600}.cxbig.neg{color:var(--ret)}
+.cx3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:12px;padding-top:12px;border-top:.5px solid var(--line)}
+.cx3>div{display:flex;flex-direction:column;min-width:0;padding:0 10px}.cx3>div:first-child{padding-left:0}.cx3>div+div{border-left:.5px solid var(--line)}
+.cx3 span{font-size:.75rem;color:var(--muted)}.cx3 b{font-size:.9375rem;font-weight:600;overflow:hidden;text-overflow:ellipsis}.cx3 b.neg{color:var(--ret)}.cx3 b.pos{color:var(--brand)}.cx3 small{font-size:.6875rem;color:var(--muted)}
+.cxprog{height:6px;border-radius:6px;background:var(--surface-2);margin:12px 0 6px;overflow:hidden}.cxprog i{display:block;height:100%;background:var(--brand);border-radius:6px}
+.sheet:has(.ggrp),.sheet:has(.cxbal){background:var(--bg)}.sheet:has(.ggrp) .sbar,.sheet:has(.cxbal) .sbar{background:var(--bg)}
+.shbtn{width:38px;height:38px;border-radius:50%;border:0;background:var(--surface-2);color:var(--brand);display:grid;place-items:center;flex:none;cursor:pointer}.shbtn svg{width:19px;height:19px}
 /* v66 polish: denser, calmer lists */
 #list{display:flex;flex-direction:column;gap:0;background:var(--surface);border-radius:18px;box-shadow:var(--shadow);overflow:hidden}
 #list>.row{border-radius:0;box-shadow:none;border:0;border-bottom:1px solid var(--line);padding:10px 6px 10px 12px;gap:10px}
@@ -1859,7 +1889,7 @@ function renderHome(){
   $('hRetM').textContent=fmt(retM.reduce((s,i)=>s+(i.a||0),0));$('hRetMs').textContent=retM.length+' returned invoice'+(retM.length===1?'':'s');
   const top=customers().filter(c=>c.due>0).sort((a,b)=>b.due-a.due).slice(0,5);
   const mx=top.length?top[0].due:1;
-  $('hTop').innerHTML=top.length?top.map(c=>'<div class="li tap" data-cust="'+esc(c.name)+'">'+avatar(c.ct)+'<div class="main"><div class="t">'+esc(c.name)+'</div><div class="s">'+esc(ctShort(c.ct))+' · '+c.dueN+' unpaid</div><div class="minibar"><i style="width:'+(c.due/mx*100)+'%"></i></div></div><div class="rcol"><div class="amt num">'+fmt(c.due)+'</div>'+'<span class="stpair"><button type="button" class="stbtn" data-stmt="'+esc(c.name)+'" aria-label="Statement PDF for '+esc(c.name)+'"><span class="xi pdf">PDF</span></button><button type="button" class="stbtn" data-stmtx="'+esc(c.name)+'" aria-label="Statement Excel for '+esc(c.name)+'"><span class="xi xls">XLS</span></button></span></div>'+'</div>').join('')
+  $('hTop').innerHTML=top.length?top.map(c=>'<div class="li tap" data-cust="'+esc(c.name)+'">'+avatar(c.ct)+'<div class="main"><div class="t">'+esc(c.name)+'</div><div class="s">'+esc(ctShort(c.ct))+' · '+c.dueN+' unpaid</div><div class="minibar"><i style="width:'+(c.due/mx*100)+'%"></i></div></div><div class="rcol"><div class="amt num">'+fmt(c.due)+'</div>'+'<button type="button" class="shbtn" data-share="'+esc(c.name)+'" aria-label="Statement for '+esc(c.name)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg></button></div>'+'</div>').join('')
     :'<div class="empty"><b>No one owes you anything</b><span>Upload a statement to see who has unpaid invoices.</span></div>';
   const od=overdueList(),soon=soonList();
   $('hOd').hidden=!od.length&&!soon.length;
@@ -2077,41 +2107,56 @@ function openList(title,sub,invs,recs){
   ()=>{$('lClose').onclick=closeSheet;
     $('lExp').onclick=()=>exportList(title,sub||'',invs,recs,()=>openList(title,sub,invs,recs))});
 }
+/* ---- grouped rows (v71) ---- */
+const gRow=(id,ic,tone,t,v,o)=>{o=o||{};return '<button type="button" class="grow2'+(o.danger?' danger':'')+'"'+(id?' id="'+id+'"':'')+(o.attr||'')+'><span class="gic '+tone+'">'+I(ic)+'</span><span class="gt">'+t+(o.sub?'<small>'+o.sub+'</small>':'')+'</span>'+(v!=null&&v!==''?'<span class="gv'+(o.vcls?' '+o.vcls:'')+'">'+v+'</span>':'')+(o.nochev?'':'<span class="gch">'+SVG_CHEV+'</span>')+'</button>'};
+const gGrp=(title,rows)=>rows.filter(Boolean).length?(title?'<div class="ghd">'+title+'</div>':'')+'<div class="ggrp">'+rows.filter(Boolean).join('')+'</div>':'';
+const cxInitials=n=>{const w=String(n||'').replace(/[\/·]+/g,' ').trim().split(/\s+/).filter(Boolean);return ((w[0]||'?')[0]+((w[1]||'')[0]||'')).toUpperCase()};
+function openShareMenu(name,back){const due=allInv().filter(i=>i.cu===name&&i.st!=='paid').length;
+  openSheet('<h2>'+esc(name)+'</h2><p class="vsub">Statement · '+(due?due+' unpaid':'nothing unpaid')+'</p>'+
+    gGrp('',[gRow('shPdf','fileText','red','PDF statement','',{sub:'To send to the customer'}),gRow('shXls','fileText','green','Excel file','',{sub:'Editable copy'}),gRow('shWa','send','wa','WhatsApp','',{sub:'PDF with your Kurdish message'})])+
+    '<div class="actions"><button class="btn" id="shBack">'+(back?'Back':'Close')+'</button></div>',
+  ()=>{$('shPdf').onclick=async()=>{$('shPdf').classList.add('busy');await sendStatement(name,'pdf');if($('shPdf'))$('shPdf').classList.remove('busy')};
+    $('shXls').onclick=async()=>{$('shXls').classList.add('busy');await sendStatement(name,'xls');if($('shXls'))$('shXls').classList.remove('busy')};
+    $('shWa').onclick=()=>openWaChoice(name);$('shBack').onclick=()=>back?back():closeSheet()})}
 function openCustomer(name){
   const inv=allInv(true).filter(i=>i.cu===name),rec=S.money.filter(x=>x.type==='in'&&x.cu===name),cdr=(S.drafts||[]).filter(x=>x.cu===name);const hid=isHid(name);
   const due=inv.filter(i=>i.st!=='paid'),paid=inv.filter(i=>i.st==='paid');
   const sa=inv.filter(i=>i.it==='sale').reduce((s,i)=>s+(i.a||0),0),re=inv.filter(i=>i.it==='return').reduce((s,i)=>s+(i.a||0),0);
   const out=due.reduce((s,i)=>s+signed(i),0),got=rec.reduce((s,x)=>s+x.amount,0),disc=rec.reduce((s,x)=>s+(x.discount||0),0);
-  const ct=(inv[0]||rec[0]||{}).ct||custCt(name);
-  openSheet('<div class="chead">'+avatar(ct)+'<div style="min-width:0"><h2>'+esc(name)+'</h2><div class="hint" style="margin:0"><button type="button" class="typebtn" id="cType">'+(ct==='pharmacy'?'Pharmacy':ct==='warehouse'||!ct?'Drugstore · medicine warehouse':esc(ctShort(ct)))+' <span>Change</span></button>'+(hid?' · <span class="pill p-ct">HIDDEN</span>':'')+'</div></div></div>'+
-    (()=>{const ph=phoneOf(name),pr=promiseOf(name);
-      return '<div class="cinfo"><button type="button" class="cchip" id="cPh">'+I('phone')+(ph||personOf(name)?'<span>'+esc([personOf(name),ph].filter(Boolean).join(' · '))+'</span>':'<span>Add contact</span>')+'</button><button type="button" class="cchip'+(pr?(daysTo(pr.date)<0?' late':' set'):'')+'" id="cPr">'+I('flag')+(pr?'<span>Promised '+esc(niceDate(pr.date))+(pr.amount!=null?' · '+fmt(pr.amount):'')+'</span>':'<span>Promise to pay</span>')+'</button>'+(()=>{const lim=limitOf(name),st=limState(out,lim);return '<button type="button" class="cchip'+(st==='over'?' late':st==='near'?' set':'')+'" id="cLm">'+I('shield')+'<span>'+(lim?'Limit '+compact(lim)+' · '+Math.round(out/lim*100)+'%':'Credit limit')+'</span></button>'})()+
-        (()=>{const na=apptsList().find(a=>a.cu===name);return '<button type="button" class="cchip'+(na?(na.dd<0?' late':' set'):'')+'" id="cAp">'+I('bell')+'<span>'+(na?esc(apWhen(na)):'Appointment')+'</span></button>'})()+
-        '<button type="button" class="cchip'+(regionOf(name)?' set':'')+'" id="cRg">'+I('map')+'<span>'+(regionOf(name)?esc(regionOf(name))+(repOfCust(name)?' · '+esc(repOfCust(name).name):''):'City / area')+'</span></button>'+'<button type="button" class="cchip wa2" id="cWa">'+I('send')+'<span>Send on WhatsApp</span></button>'+'</div>'+limHtml(name,out)})()+
-    '<div class="stmtrow"><button type="button" class="stmtbtn" id="cPdf"><span class="xi pdf">PDF</span><span class="grow"><b>Send statement</b><span>PDF · '+(due.length?due.length+' unpaid':'nothing unpaid')+'</span></span></button><button type="button" class="stmtbtn alt" id="cXls"><span class="xi xls">XLS</span><span class="grow"><b>Excel</b><span>Editable copy</span></span></button></div>'+
-    '<div class="grid2 t2">'+
-      '<div class="tile"'+dr(()=>openList(name+' · unpaid','',due))+'><div class="lbl">Outstanding</div><div class="v num" style="color:var(--brand)">'+fmt(out)+'</div><div class="s">'+due.length+' unpaid</div></div>'+
-      '<div class="tile"'+dr(()=>openList(name+' · receipts','',[],rec))+'><div class="lbl">Received</div><div class="v num">'+fmt(got)+'</div><div class="s">'+rec.length+' receipts'+(disc?' · disc. '+fmt(disc):'')+'</div></div>'+
-      '<div class="tile"'+dr(()=>openList(name+' · sales','',inv.filter(i=>i.it==='sale')))+'><div class="lbl">Sales</div><div class="v num">'+fmt(sa)+'</div></div>'+
-      '<div class="tile"'+dr(()=>openList(name+' · returns','',inv.filter(i=>i.it==='return')))+'><div class="lbl">Returns</div><div class="v num" style="color:var(--ret)">'+(re?'−':'')+fmt(re)+'</div></div>'+
-    '</div>'+
-    '<div class="actions">'+(due.length?'<button class="btn pri" id="cRecv">Receive payment</button><button class="btn ghost" id="cChkW">'+I('check')+'Check with customer</button>':'')+'<button class="btn ghost" id="cNewI">'+I('fileText')+'New sale</button><button class="btn ghost" id="cNewR">'+I('undo')+'New return</button>'+(()=>{const c=chkOf(name)||chkFromReceipt(rec.find(x=>x.check));return c?'<button class="btn ghost" id="cChk">'+I('check')+'Checked invoices PDF</button>':''})()+'<button class="btn ghost" id="cRen">'+I('edit')+'Rename or merge</button><button class="btn ghost" id="cHide">'+I(hid?'eye':'eyeOff')+(hid?'Show customer':'Hide customer')+'</button><button class="btn" id="cClose">Close</button></div><div id="cHideC"></div>'+
-    (due.length?'<div class="lbl">Unpaid invoices</div><div class="card" style="padding:4px 14px">'+due.sort((a,b)=>invDate(a).localeCompare(invDate(b))).slice(0,200).map(invLine).join('')+'</div>':'')+
-    (cdr.length?'<div class="lbl">Drafts waiting for approval</div><div class="card" style="padding:4px 14px">'+cdr.map(moneyRow).join('')+'</div>':'')+
-    (rec.length?'<div class="lbl">Receipts</div><div class="card" style="padding:4px 14px">'+rec.slice(0,100).map(moneyRow).join('')+'</div>':'')+
-    (paid.length?'<button class="btn ghost"'+dr(()=>openList(name+' · settled','',paid))+'>Show '+paid.length+' settled invoices</button>':''),
-  ()=>{$('cClose').onclick=closeSheet;if($('cRecv'))$('cRecv').onclick=()=>openReceive([],name);if($('cChkW'))$('cChkW').onclick=()=>openReceive([],name,null,{check:true});$('cNewI').onclick=()=>openNewInvoice(name,'sale',()=>openCustomer(name));$('cNewR').onclick=()=>openNewInvoice(name,'return',()=>openCustomer(name));
-    $('cPdf').onclick=async()=>{$('cPdf').classList.add('busy');await sendStatement(name,'pdf');if($('cPdf'))$('cPdf').classList.remove('busy')};
+  const ct=(inv[0]||rec[0]||{}).ct||custCt(name);const ctName=ct==='pharmacy'?'Pharmacy':ct==='warehouse'||!ct?'Drugstore':ctShort(ct);
+  const ph=phoneOf(name),pr=promiseOf(name),lim=limitOf(name),lst=limState(out,lim),na=apptsList().find(a=>a.cu===name),rg=regionOf(name),rep=repOfCust(name);
+  const oldest=due.filter(i=>i.it==='sale').reduce((m,i)=>Math.max(m,ageOf(i)||0),0);const chk=chkOf(name)||chkFromReceipt(rec.find(x=>x.check));
+  openSheet('<div class="cxhead"><span class="cxav">'+esc(cxInitials(name))+'</span><h2>'+esc(name)+'</h2><div class="cxsub">'+esc([ctName,rg].filter(Boolean).join(' · '))+(hid?' · <span class="pill p-ct">HIDDEN</span>':'')+'</div></div>'+
+    '<div class="cxacts"><button type="button" class="cxa pri" id="cRecv">'+I('wallet')+'<span>Receive</span></button><button type="button" class="cxa" id="cShare">'+I('fileText')+'<span>Statement</span></button><button type="button" class="cxa" id="cWa">'+I('send')+'<span>WhatsApp</span></button>'+
+      (ph?'<a class="cxa" href="tel:'+esc(String(ph).replace(/[^\d+]/g,''))+'">'+I('phone')+'<span>Call</span></a>':'<button type="button" class="cxa" id="cCall">'+I('phone')+'<span>Call</span></button>')+'</div>'+
+    '<div class="cxbal"><div class="cxbt"><span>Balance</span>'+(due.length?'<span class="'+(oldest>OD()?'late':'')+'">'+due.length+' unpaid'+(oldest?' · oldest '+oldest+' days':'')+'</span>':'')+'</div><div class="cxbig num">'+fmt(out)+' <small>IQD</small></div>'+
+      '<div class="cx3"><div'+dr(()=>openList(name+' · sales','',inv.filter(i=>i.it==='sale')))+'><span>Sales</span><b class="num">'+fmt(sa)+'</b></div><div'+dr(()=>openList(name+' · returns','',inv.filter(i=>i.it==='return')))+'><span>Returns</span><b class="num neg">'+(re?'−':'')+fmt(re)+'</b></div><div'+dr(()=>openList(name+' · receipts','',[],rec))+'><span>Received</span><b class="num pos">'+fmt(got)+'</b>'+(disc?'<small>disc. '+fmt(disc)+'</small>':'')+'</div></div></div>'+
+    limHtml(name,out)+
+    (due.length?'<div class="ghd">Unpaid invoices · '+due.length+'</div><div class="ggrp lst">'+due.sort((a,b)=>invDate(a).localeCompare(invDate(b))).slice(0,200).map(invLine).join('')+'</div>':'')+
+    gGrp('Do',[due.length?gRow('cChkW','check','green','Check invoices with customer'):'',gRow('cNewI','fileText','blue','New sale invoice'),gRow('cNewR','undo','red','New return'),
+      gRow('cPr','flag','amber','Promise to pay',pr?esc(niceDate(pr.date))+(pr.amount!=null?' · '+fmt(pr.amount):''):'None',{vcls:pr&&daysTo(pr.date)<0?'late':''}),
+      gRow('cAp','bell','purple','Collection appointment',na?esc(apWhen(na)):'None',{vcls:na&&na.dd<0?'late':''}),chk?gRow('cChk','check','green','Checked invoices PDF'):''])+
+    gGrp('Details',[gRow('cPh','users','grey','Contact',ph||personOf(name)?esc([personOf(name),ph].filter(Boolean).join(' · ')):'Add',{vcls:ph||personOf(name)?'ink':''}),
+      gRow('cRg','map','grey','City · area',rg?esc(rg)+(rep?' · '+esc(rep.name):''):'Not set',{vcls:rg?'ink':''}),gRow('cType','home','grey','Customer type',esc(ctName),{vcls:'ink'}),
+      gRow('cLm','shield','grey','Credit limit',lim?compact(lim)+' · '+Math.round(out/lim*100)+'%':'Not set',{vcls:lst==='over'?'late':lim?'ink':''})])+
+    gGrp('More',[gRow('cXls','fileText','green','Export to Excel'),gRow('cRen','edit','grey','Rename or merge'),gRow('cHide',hid?'eye':'eyeOff','red',hid?'Show customer':'Hide customer','',{danger:!hid})])+
+    '<div id="cHideC"></div>'+
+    (cdr.length?'<div class="ghd">Drafts waiting for approval</div><div class="ggrp lst">'+cdr.map(moneyRow).join('')+'</div>':'')+
+    (rec.length?'<div class="ghd">Receipts · '+rec.length+'</div><div class="ggrp lst">'+rec.slice(0,100).map(moneyRow).join('')+'</div>':'')+
+    (paid.length?'<button class="btn ghost" style="margin-top:12px;width:100%"'+dr(()=>openList(name+' · settled','',paid))+'>Show '+paid.length+' settled invoices</button>':''),
+  ()=>{$('cRecv').onclick=()=>openReceive([],name);if($('cChkW'))$('cChkW').onclick=()=>openReceive([],name,null,{check:true});$('cNewI').onclick=()=>openNewInvoice(name,'sale',()=>openCustomer(name));$('cNewR').onclick=()=>openNewInvoice(name,'return',()=>openCustomer(name));
+    $('cShare').onclick=()=>openShareMenu(name,()=>openCustomer(name));
     $('cXls').onclick=async()=>{$('cXls').classList.add('busy');await sendStatement(name,'xls');if($('cXls'))$('cXls').classList.remove('busy')};
-    $('cRen').onclick=()=>openRename(name,()=>openCustomer(name));if($('cChk'))$('cChk').onclick=()=>exportChk(name,chkOf(name)||chkFromReceipt(rec.find(x=>x.check)));
-    $('cPh').onclick=()=>openPhone(name,()=>openCustomer(name));
+    $('cRen').onclick=()=>openRename(name,()=>openCustomer(name));if($('cChk'))$('cChk').onclick=()=>exportChk(name,chk);
+    $('cPh').onclick=()=>openPhone(name,()=>openCustomer(name));if($('cCall'))$('cCall').onclick=()=>openPhone(name,()=>openCustomer(name));
     $('cWa').onclick=()=>openWaChoice(name);
     $('cRg').onclick=()=>openRegionPick([name],()=>openCustomer(name));
     $('cType').onclick=()=>openTypePick([name],()=>openCustomer(name));
     $('cLm').onclick=()=>openLimit(name,()=>openCustomer(name));
-    $('cAp').onclick=()=>{const na=apptsList().find(a=>a.cu===name);if(na)openAppt(na.id,'',()=>openCustomer(name));else openAppt(null,name,()=>openCustomer(name))};$('cPr').onclick=()=>openPromise(name,()=>openCustomer(name));
+    $('cAp').onclick=()=>{if(na)openAppt(na.id,'',()=>openCustomer(name));else openAppt(null,name,()=>openCustomer(name))};$('cPr').onclick=()=>openPromise(name,()=>openCustomer(name));
     $('cHide').onclick=()=>{if(hid){setHidden(name,false);return}
       $('cHideC').innerHTML='<div class="restore"><b>Hide '+esc(name)+'?</b><span class="hint" style="margin:0">Their invoices leave every list, total, report and alert. Nothing is deleted. Show them again any time from Settings → Hidden customers.</span><div class="actions"><button class="btn ghost" id="cHideNo">Cancel</button><button class="btn pri" id="cHideYes">'+I('eyeOff')+'Hide customer</button></div></div>';
+      $('cHideC').scrollIntoView({block:'nearest'});
       $('cHideNo').onclick=()=>$('cHideC').innerHTML='';$('cHideYes').onclick=()=>setHidden(name,true)}});
 }
 function openWaChoice(name){
@@ -2170,7 +2215,7 @@ function openStatements(){
     '<div class="card flat" id="stList"></div>',
   ()=>{const draw=()=>{const v=nzc(q);
       const cs=customers().filter(c=>(t==='all'||c.ct===t)&&(!v||nzc(c.name).includes(v))).sort((a,b)=>b.due-a.due);
-      $('stList').innerHTML=cs.length?cs.slice(0,150).map(c=>'<div class="li tap" data-cust="'+esc(c.name)+'">'+avatar(c.ct)+'<div class="main"><div class="t">'+esc(c.name)+(()=>{const st=limState(c.due,limitOf(c.name));return st==='over'?' <span class="pill p-lim">OVER LIMIT</span>':st==='near'?' <span class="pill p-near">NEAR LIMIT</span>':''})()+'</div><div class="s">'+(c.dueN?c.dueN+' unpaid · '+fmt(c.due):'Nothing unpaid')+'</div></div>'+'<span class="stpair"><button type="button" class="stbtn" data-stmt="'+esc(c.name)+'" aria-label="Statement PDF for '+esc(c.name)+'"><span class="xi pdf">PDF</span></button><button type="button" class="stbtn" data-stmtx="'+esc(c.name)+'" aria-label="Statement Excel for '+esc(c.name)+'"><span class="xi xls">XLS</span></button></span>'+'</div>').join('')
+      $('stList').innerHTML=cs.length?cs.slice(0,150).map(c=>'<div class="li tap" data-cust="'+esc(c.name)+'">'+avatar(c.ct)+'<div class="main"><div class="t">'+esc(c.name)+(()=>{const st=limState(c.due,limitOf(c.name));return st==='over'?' <span class="pill p-lim">OVER LIMIT</span>':st==='near'?' <span class="pill p-near">NEAR LIMIT</span>':''})()+'</div><div class="s">'+(c.dueN?c.dueN+' unpaid · '+fmt(c.due):'Nothing unpaid')+'</div></div>'+'<button type="button" class="shbtn" data-share="'+esc(c.name)+'" aria-label="Statement for '+esc(c.name)+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3m0 0L8 7m4-4 4 4"/><path d="M6 11H5a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-6a2 2 0 0 0-2-2h-1"/></svg></button>'+'</div>').join('')
         :'<div class="empty"><span>No customer matches.</span></div>'};
     draw();$('stBulk').onclick=openBulk;$('stQ').addEventListener('input',e=>{q=e.target.value;draw()});
     $('stT').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;t=b.dataset.v;setSeg('stT',t);draw()})});
@@ -2816,7 +2861,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 70 · 20 Dec 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 71 · 20 Dec 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
@@ -3437,18 +3482,25 @@ function openCheques(){
     (done.length?'<div class="lbl">Cleared &amp; bounced</div><div class="card flat">'+done.map(row).join('')+'</div>':''));
 }
 function openInvoice(k){
-  const i=allInv().find(v=>v.k===k);if(!i)return;
-  const cells=(i.h||[]).map((h,j)=>i.c[j]?'<div class="rl"><span>'+esc(h)+'</span><b>'+(/^customer$/i.test(h)||i.c[j]===i.cu?custLink(i.cu):esc(i.c[j]))+'</b></div>':'').join('')+(!(i.h||[]).some(h=>/^customer$/i.test(h))?'<div class="rl"><span>Customer</span><b>'+custLink(i.cu)+'</b></div>':'');
-  openSheet('<div class="chead"><h2>Invoice #'+esc(i.n||'—')+'</h2><span class="grow"></span>'+issPill(i)+(i.it==='return'?'<span class="pill p-ret">RETURN</span>':'<span class="pill p-ct">SALE</span>')+'</div>'+
-    '<div class="rcpt">'+cells+'<div class="rl tot"><span>'+(i.st==='paid'?'Settled':i.part>0?'Left to pay':'Unpaid')+'</span><b class="num">'+(i.it==='return'?'−':'')+fmt(i.a)+'</b></div></div>'+
-    (i.part>0&&i.st!=='paid'?'<div class="partnote">'+I('split')+'<span><b>Partly paid.</b> '+fmt(i.part)+' received, <b>'+fmt(i.a)+'</b> left of '+fmt(i.orig)+'.</span></div>':'')+
-    receiptsOf(k).map(r=>'<button class="btn" data-rcpt="'+esc(r.id)+'">'+((r.part&&r.part[k]!=null)?'Part payment '+fmt(r.part[k])+' · ':'Settled by ')+'receipt '+esc(r.no||'')+(r.manual?' · manual '+esc(r.manual):'')+'</button>').join('')+
-    (()=>{const x=(S.issues||{})[k];if(!x)return '';return '<div class="issbox'+(x.res?' res':'')+'"><div class="chead"><b>'+(x.res?'Resolved issue':'Issue')+' · '+esc(x.cat)+'</b><span class="grow"></span><span class="hint" style="margin:0">'+esc(niceDate(iso(new Date(x.at))))+'</span></div><div>'+esc(x.note)+'</div>'+(x.amt!=null?'<div class="hint" style="margin:0">Disputed amount: <b class="num">'+fmt(x.amt)+'</b></div>':'')+(x.res?'<div class="hint" style="margin:0">Resolved '+esc(niceDate(iso(new Date(x.res.at))))+(x.res.note?': '+esc(x.res.note):'')+'</div>':'')+(x.photo?attachHtml(x.photo,'Issue photo'):'')+'</div>'})()+
-    (i.manual?'<div class="vernone">'+I('info')+'<span>Added by hand. It is replaced automatically when the company statement lists '+(i.it==='return'?'return':'invoice')+' #'+esc(i.n)+'.</span></div>'+(i.file?attachHtml(i.file,'Invoice attachment'):''):'')+
-    '<div class="actions">'+(i.manual&&!receiptsOf(k).length?'<button class="btn ghost danger" id="iDelR">Delete this '+(i.it==='return'?'return':'invoice')+'</button>':'')+(!i.manual&&!i.agr?'<button class="btn ghost danger" id="iDelI">Delete invoice</button>':'')+(i.st!=='paid'?'<button class="btn pri" id="iRecv">Receive payment</button>':'')+'<button class="btn ghost" id="iIss">'+(i.iss?'Edit issue':'Report issue')+'</button><button class="btn" id="iClose">Close</button></div>',
+  const i=allInv().find(v=>v.k===k);if(!i)return;const ret=i.it==='return';
+  const skip=/^(invoice ?no|type|customer|value|paid|remaining)$/i;
+  const cells=(i.h||[]).map((h,j)=>i.c[j]&&!skip.test(h)&&i.c[j]!==i.cu?'<div class="grow2 static"><span class="gt">'+esc(h)+'</span><span class="gv ink">'+esc(i.c[j])+'</span></div>':'').join('');
+  const orig=i.orig||i.a,pp=i.st==='paid'?100:orig?Math.max(0,Math.min(100,(orig-i.a)/orig*100)):0;const age=!ret&&i.st!=='paid'?ageOf(i):0;
+  const rs=receiptsOf(k);const x=(S.issues||{})[k];
+  openSheet('<div class="cxbal"><div class="cxbt"><span>'+(ret?'Return':'Sale')+' · #'+esc(i.n||'—')+' '+issPill(i)+'</span>'+(age?'<span class="'+(age>OD()?'late':'')+'">'+age+' days</span>':i.st==='paid'?'<span class="pos">Settled</span>':'')+'</div>'+
+      '<div class="cxbig num'+(ret?' neg':'')+'">'+(ret?'−':'')+fmt(i.st==='paid'?orig:i.a)+'</div><div>'+custLink(i.cu)+'</div>'+
+      (!ret?'<div class="cxprog"><i style="width:'+pp+'%"></i></div><div class="cxbt"><span>Paid '+fmt(i.st==='paid'?orig:orig-i.a)+'</span><span>'+(i.st==='paid'?'Nothing left':'Left '+fmt(i.a))+'</span></div>':'')+'</div>'+
+    (i.st!=='paid'||true?'<div class="actions">'+(i.st!=='paid'?'<button class="btn pri" id="iRecv">'+I('wallet')+'Receive payment</button>':'')+'<button class="btn ghost" id="iIss">'+I('alert')+(i.iss?'Edit issue':'Report issue')+'</button></div>':'')+
+    (x?'<div class="issbox'+(x.res?' res':'')+'"><div class="chead"><b>'+(x.res?'Resolved issue':'Issue')+' · '+esc(x.cat)+'</b><span class="grow"></span><span class="hint" style="margin:0">'+esc(niceDate(iso(new Date(x.at))))+'</span></div><div>'+esc(x.note)+'</div>'+(x.amt!=null?'<div class="hint" style="margin:0">Disputed amount: <b class="num">'+fmt(x.amt)+'</b></div>':'')+(x.res?'<div class="hint" style="margin:0">Resolved '+esc(niceDate(iso(new Date(x.res.at))))+(x.res.note?': '+esc(x.res.note):'')+'</div>':'')+(x.photo?attachHtml(x.photo,'Issue photo'):'')+'</div>':'')+
+    '<div class="ghd">Details</div><div class="ggrp">'+'<div class="grow2 static"><span class="gt">Date</span><span class="gv ink">'+esc(niceDate(invDate(i)))+'</span></div>'+'<div class="grow2 static"><span class="gt">Type</span><span class="gv ink">'+(ret?'Return':'Sale')+' · '+esc(ctShort(i.ct))+'</span></div>'+
+      (i.part>0&&i.st!=='paid'?'<div class="grow2 static"><span class="gt">Original value</span><span class="gv ink num">'+fmt(i.orig)+'</span></div>':'')+cells+'</div>'+
+    (i.manual?'<div class="vernone" style="margin-top:12px">'+I('info')+'<span>Added by hand. It is replaced automatically when the company statement lists '+(ret?'return':'invoice')+' #'+esc(i.n)+'.</span></div>'+(i.file?attachHtml(i.file,'Invoice attachment'):''):'')+
+    '<div class="ghd">Receipts</div>'+(rs.length?'<div class="ggrp">'+rs.map(r=>gRow('','wallet','green',esc(r.no||'Receipt')+(r.manual?' · manual '+esc(r.manual):''),(r.part&&r.part[k]!=null)?'part '+fmt(r.part[k]):'settled',{attr:' data-rcpt="'+esc(r.id)+'"',sub:esc(niceDate(r.date))})).join('')+'</div>':'<p class="hint" style="margin:0 16px">No payment yet.</p>')+
+    gGrp('',[i.manual&&!rs.length?gRow('iDelR','trash','red','Delete this '+(ret?'return':'invoice'),'',{danger:true,nochev:true}):'',!i.manual&&!i.agr?gRow('iDelI','trash','red','Remove this invoice','',{danger:true,nochev:true}):''])+
+    '<div class="actions" style="margin-top:12px"><button class="btn" id="iClose">Close</button></div>',
    ()=>{$('iClose').onclick=closeSheet;if($('iDelI'))$('iDelI').onclick=()=>{if(receiptsOf(k).length){toast('This invoice is on receipt '+receiptsOf(k).map(r=>r.no).join(', ')+'. Edit that receipt and untick it first.');return}
-      if(!$('iDelI').dataset.a){$('iDelI').dataset.a=1;$('iDelI').textContent='Tap again to delete #'+(i.n||'');return}removeInvoices([k]).then(()=>{toast('Invoice #'+(i.n||'')+' deleted');closeSheet()}).catch(()=>toast('Couldn’t delete.'))};
-    if($('iDelR'))$('iDelR').onclick=async()=>{if(!$('iDelR').dataset.a){$('iDelR').dataset.a=1;$('iDelR').textContent='Tap again to delete';return}try{await Store.del(k);rebuild();toast('Return deleted');closeSheet()}catch(e){toast('Couldn’t delete.')}};if($('iRecv'))$('iRecv').onclick=()=>{closeSheet();openReceive([k])};$('iIss').onclick=()=>openIssue([k],()=>openInvoice(k))});
+      const t=$('iDelI').querySelector('.gt');if(!$('iDelI').dataset.a){$('iDelI').dataset.a=1;t.textContent='Tap again to remove #'+(i.n||'');return}removeInvoices([k]).then(()=>{toast('Invoice #'+(i.n||'')+' removed');closeSheet()}).catch(()=>toast('Couldn’t remove.'))};
+    if($('iDelR'))$('iDelR').onclick=async()=>{const t=$('iDelR').querySelector('.gt');if(!$('iDelR').dataset.a){$('iDelR').dataset.a=1;t.textContent='Tap again to delete';return}try{await Store.del(k);rebuild();toast('Deleted');closeSheet()}catch(e){toast('Couldn’t delete.')}};if($('iRecv'))$('iRecv').onclick=()=>{closeSheet();openReceive([k])};$('iIss').onclick=()=>openIssue([k],()=>openInvoice(k))});
 }
 function openSearch(q0,y0){S.backToSearch=null;
   openSheet('<h2>Search</h2><input class="inp" id="sQ" type="search" placeholder="Invoice no., manual receipt no., PK no. or customer" autocomplete="off" inputmode="search"><div id="sRes"><p class="hint">Search every invoice and receipt in PAKTAW.</p></div>',()=>{
@@ -4253,6 +4305,7 @@ document.addEventListener('click',e=>{
   const mx=e.target.closest('[data-mexp]');if(mx){exportMgmt(mx.dataset.mexp);return}
   const x=e.target.closest('[data-exp]');if(x)exportReport(x.dataset.exp);
   if(e.target.closest('[data-close]')){closeSheet();return}
+  const shb=e.target.closest('[data-share]');if(shb){e.stopPropagation();openShareMenu(shb.dataset.share);return}
   const sm=e.target.closest('[data-stmt]');if(sm){sendStatement(sm.dataset.stmt,'pdf');return}
   const smx=e.target.closest('[data-stmtx]');if(smx){sendStatement(smx.dataset.stmtx,'xls');return}
   const cu=e.target.closest('[data-cust]');if(cu){openCustomer(cu.dataset.cust);return}
