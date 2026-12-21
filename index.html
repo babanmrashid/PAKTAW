@@ -2510,6 +2510,8 @@ function PaktawPdf(PDFLib){
   const fmt=n=>{if(n==null||isNaN(n))return '-';n=Number(n);if(Math.abs(n)<0.005)n=0;return n.toLocaleString('en-US',{maximumFractionDigits:2})};
 
   return async function build(model){
+    const first=await render(model,null);if(!model.blocks.some(b=>b.type==='toc'))return first.bytes;return (await render(model,first.pages)).bytes};
+  async function render(model,tocPages){const secPages={};
     const doc=await PDFDocument.create();
     doc.setTitle(clean(model.title)||'PAKTAW report');doc.setCreator('PAKTAW');doc.setProducer('PAKTAW');
     const F=await doc.embedFont(StandardFonts.Helvetica),B=await doc.embedFont(StandardFonts.HelveticaBold);
@@ -2536,6 +2538,63 @@ function PaktawPdf(PDFLib){
       if(line)out.push(line);return out.length?out:[''];};
     const rect=(x,yy,w,h,o)=>page.drawRectangle(Object.assign({x,y:yy,width:w,height:h},o));
     const hline=(x1,x2,yy,c,t)=>page.drawLine({start:{x:x1,y:yy},end:{x:x2,y:yy},thickness:t||.6,color:c||LINE});
+    const rrect=(x,yy,w,h,r,o)=>{r=Math.min(r,h/2,w/2);const d='M'+r+',0 H'+(w-r)+' Q'+w+',0 '+w+','+r+' V'+(h-r)+' Q'+w+','+h+' '+(w-r)+','+h+' H'+r+' Q0,'+h+' 0,'+(h-r)+' V'+r+' Q0,0 '+r+',0 Z';page.drawSvgPath(d,Object.assign({x,y:yy+h},o))};
+    const SOFT=rgb(.953,.969,.961),RED_TINT=rgb(1,.945,.945),RED_LINE=rgb(.965,.83,.83);
+    function stmtTop(b){const gap=8,h=58;ensure(h+12);const cw0=CW*0.27,cw=(CW-cw0-gap*3)/3;
+      rrect(M,y-h,cw0,h,8,{borderColor:LINE,borderWidth:.7,color:WHITE});
+      text('STATEMENT FOR',M+11,y-15,{bold:1,size:6.6,color:MUTED});
+      {let nm=clean(b.cust);let s2=12.5;while(s2>8&&tw(nm,B,s2)>cw0-20)s2-=.5;text(nm,M+11,y-32,{bold:1,size:s2})}
+      text(b.sub||'',M+11,y-45,{size:7.8,color:MUTED});
+      b.cards.forEach((c,i)=>{const x=M+cw0+gap+i*(cw+gap),hi=c[3]==='brand';
+        rrect(x,y-h,cw,h,8,hi?{color:BR}:{color:WHITE,borderColor:LINE,borderWidth:.7});
+        text(String(c[0]).toUpperCase(),x+11,y-15,{bold:1,size:6.6,color:hi?mix(BR,.7):MUTED});
+        const v=fmt(c[1]);let s2=hi?17:14;while(s2>8&&tw(v,B,s2)>cw-20)s2-=.5;
+        text(v,x+11,y-35,{bold:1,size:s2,color:hi?WHITE:(c[3]==='neg'||c[1]<0)?RED:INK});
+        text(c[2]||'',x+11,y-48,{size:7.6,color:hi?mix(BR,.7):MUTED})});
+      y-=h+10}
+    function alertBar(b){const h=40;ensure(h+12);rrect(M,y-h,CW,h,8,{color:RED_TINT,borderColor:RED_LINE,borderWidth:.7});
+      rrect(M+10,y-h+9,22,22,6,{color:RED});page.drawCircle({x:M+21,y:y-h+19,size:6,borderColor:WHITE,borderWidth:1.3});page.drawLine({start:{x:M+21,y:y-h+19},end:{x:M+21,y:y-h+23},thickness:1.3,color:WHITE});page.drawLine({start:{x:M+21,y:y-h+19},end:{x:M+23.5,y:y-h+17.5},thickness:1.3,color:WHITE});
+      text(b.head,M+42,y-17,{bold:1,size:9.5,color:RED});text(b.sub||'',M+42,y-30,{size:7.8,color:MUTED});y-=h+12}
+    function totalLine(b){ensure(34);hline(M,W-M,y,INK,1.2);y-=16;text(b.left||'',M,y-2,{size:8.2,color:MUTED});
+      const v=fmt(b.value),lab=(b.label||'Balance due')+'  ';const vw=tw(v,B,13),cw2=tw('IQD',F,7.6)+4,lw=tw(lab,B,11);
+      text('IQD',W-M,y-1,{size:7.6,color:MUTED,align:'right'});text(v,W-M-cw2,y-2,{bold:1,size:13,color:BR,align:'right'});text(lab,W-M-cw2-vw-8,y-2,{bold:1,size:11,align:'right'});y-=16}
+    function wordsLine(b){const t=b.text||'';const lines=wrap('In words: '+t,F,7.8,CW);ensure(lines.length*11+6);lines.forEach(l=>{text(l,W-M,y-8,{size:7.8,color:MUTED,align:'right'});y-=11});y-=8}
+    const shortN=v=>{const a=Math.abs(v);return a>=1e6?(v/1e6).toFixed(a>=1e8?0:1).replace(/\.0$/,'')+'M':fmt(v)};
+    const trunc=(t,f,s2,w)=>{t=clean(t);if(tw(t,f,s2)<=w)return t;while(t.length>1&&tw(t+'...',f,s2)>w)t=t.slice(0,-1);return t+'...'};
+    function heroes(b){const gap=8,n=b.items.length,cw=(CW-gap*(n-1))/n,h=62;ensure(h+(b.mini?50:0)+10);
+      b.items.forEach((c,i)=>{const x=M+i*(cw+gap),hi=c[3]==='brand',red=c[3]==='red';
+        rrect(x,y-h,cw,h,8,hi?{color:BR}:{color:WHITE,borderColor:LINE,borderWidth:.7});
+        text(String(c[0]).toUpperCase(),x+11,y-15,{bold:1,size:6.6,color:hi?mix(BR,.7):MUTED});
+        const v=typeof c[1]==='number'?fmt(Math.round(c[1])):clean(c[1]);let s2=17;while(s2>8&&tw(v,B,s2)>cw-20)s2-=.5;
+        text(v,x+11,y-37,{bold:1,size:s2,color:hi?WHITE:red?RED:INK});
+        text(trunc(c[2]||'',F,7.4,cw-20),x+11,y-51,{size:7.4,color:hi?mix(BR,.7):MUTED})});
+      y-=h+8;
+      if(b.mini&&b.mini.length){const mh=34,mw=CW/b.mini.length;rrect(M,y-mh,CW,mh,8,{color:WHITE,borderColor:LINE,borderWidth:.7});
+        b.mini.forEach((m,i)=>{const x=M+i*mw;if(i)page.drawLine({start:{x,y:y-mh},end:{x,y},thickness:.6,color:LINE});
+          text(trunc(m[0],F,6.9,mw-16),x+9,y-12.5,{size:6.9,color:MUTED});const v=typeof m[1]==='number'?fmt(m[1]):clean(m[1]);
+          let s2=10;while(s2>7&&tw(v,B,s2)>mw-16)s2-=.5;text(v,x+9,y-26,{bold:1,size:s2,color:(m[2]==='neg'||(typeof m[1]==='number'&&m[1]<0))?RED:m[2]==='warn'?AMBER:INK})});
+        y-=mh+10}
+      y-=4}
+    function bars2(b){const ps=b.panels.filter(p=>p.items.length);if(!ps.length)return;const gap=10,pw=ps.length>1?(CW-gap)/2:CW;const nR=Math.max(...ps.map(p=>p.items.length));const h=40+nR*16+6;ensure(h+12);
+      ps.forEach((p,i)=>{const x=M+i*(pw+gap);rrect(x,y-h,pw,h,8,{color:WHITE,borderColor:LINE,borderWidth:.7});
+        text(p.title,x+11,y-16,{bold:1,size:9.5});if(p.sub)text(p.sub,x+11,y-27,{size:7.2,color:MUTED});
+        const mx=Math.max(1,...p.items.map(it=>Math.abs(it.value)));const lw=Math.min(96,pw*.36),vw=44,bx=x+11+lw,bw=pw-22-lw-vw;
+        p.items.forEach((it,k)=>{const yy=y-46-k*16;text(trunc(it.label,F,8,lw-6),x+11,yy,{size:8});
+          rrect(bx,yy-1,bw,7,3.5,{color:SOFT});rrect(bx,yy-1,Math.max(7,bw*Math.abs(it.value)/mx),7,3.5,{color:it.tone==='red'?RED:it.tone==='amber'?AMBER:BR});
+          text(shortN(it.value),x+pw-11,yy,{size:8,bold:1,align:'right'})})});
+      y-=h+12}
+    function targetBar(b){const h=54;ensure(h+12);rrect(M,y-h,CW,h,8,{color:WHITE,borderColor:LINE,borderWidth:.7});
+      text(b.head,M+11,y-17,{bold:1,size:9.5});text(fmt(b.got)+' of '+fmt(b.target)+'  -  '+b.pct+'%',W-M-11,y-17,{size:8,color:MUTED,align:'right'});
+      rrect(M+11,y-31,CW-22,7,3.5,{color:SOFT});if(b.got>0)rrect(M+11,y-31,Math.max(7,(CW-22)*Math.min(1,b.got/Math.max(1,b.target))),7,3.5,{color:b.got>=b.target?GREEN:BR});
+      text(b.left||'',M+11,y-45,{size:7.6,color:MUTED});text(b.right||'',W-M-11,y-45,{size:7.6,color:MUTED,align:'right'});y-=h+12}
+    function toc(b){if(y<H-130)y-=6;ensure(30+b.items.length*20);text(b.head||'In this report',M,y-10,{bold:1,size:10});y-=18;
+      b.items.forEach(it=>{const pg=tocPages&&tocPages[it.key]?String(tocPages[it.key]):'';const lab=clean(it.label),sub=it.sub?'  -  '+clean(it.sub):'';
+        text(lab,M,y-10,{bold:1,size:8.6});const lw2=tw(lab,B,8.6);const sx2=M+lw2+5;if(sub)text(sub.replace(/^\s*-\s*/,'- '),sx2,y-10,{size:8,color:MUTED});const x1=sx2+(sub?tw(clean(sub.replace(/^\s*-\s*/,'- ')),F,8):0)+6,x2=W-M-22;
+        if(x2>x1)page.drawLine({start:{x:x1,y:y-10},end:{x:x2,y:y-10},thickness:.6,color:rgb(.75,.79,.77),dashArray:[1,2.2]});
+        text(pg,W-M,y-10,{bold:1,size:8.6,align:'right'});hline(M,W-M,y-16,LINE,.4);y-=20});y-=10}
+    function signs(b){let cmp=0;if(y-58<FOOT+8&&y-34>=FOOT+2){cmp=1;y-=20}else{ensure(62);y-=26}const sw=(CW-110-40)/2;
+      (b.labels?b.labels.map(l=>[l]):[['Prepared by'+(C.rep?' - '+C.rep:'')],['Customer signature']]).forEach(([l],i)=>{const x=M+i*(sw+20);hline(x,x+sw,y,INK,.7);text(l,x,y-12,{size:7.8,color:MUTED})});
+      page.drawEllipse({x:W-M-45,y:cmp?y+1:y+8,xScale:cmp?36:45,yScale:cmp?17:26,borderColor:rgb(.78,.82,.8),borderWidth:1,borderDashArray:[3,3]});text('Stamp',W-M-45,cmp?y-2:y+5,{size:7.5,color:MUTED,align:'center'});y-=30}
 
     function header(first){
       page=doc.addPage([W,H]);
@@ -2544,7 +2603,7 @@ function PaktawPdf(PDFLib){
       let top=H-30;
       if(first){
         let lx=M;
-        if(logo){const sc=Math.min(58/logo.width,58/logo.height);const lw=logo.width*sc,lh=logo.height*sc;page.drawImage(logo,{x:M,y:top-lh+4,width:lw,height:lh});lx=M+lw+12}
+        if(logo){const sc=Math.min(80/logo.width,62/logo.height);const lw=logo.width*sc,lh=logo.height*sc;page.drawImage(logo,{x:M,y:top-lh+4,width:lw,height:lh});lx=M+lw+12}
         else{rect(M,top-46,46,46,{color:BR});text((clean(C.name)||'P').slice(0,1).toUpperCase(),M+23,top-31,{bold:1,size:22,color:WHITE,align:'center'});lx=M+58}
         text(C.name||'Your company',lx,top-12,{bold:1,size:15});
         let ly=top-25;
@@ -2563,13 +2622,13 @@ function PaktawPdf(PDFLib){
       }
     }
     const ensure=h=>{if(y-h<FOOT+8)header(false)};
-    function sectionTitle(t,sub,need){if(y<H-130)y-=8;ensure(need||46);rect(M,y-2,3,14,{color:BR});text(t,M+10,y,{bold:1,size:11.5});
+    function sectionTitle(t,sub,need){if(y<H-130)y-=8;ensure(need||46);if(!(t in secPages))secPages[t]=doc.getPageCount();rect(M,y-2,3,14,{color:BR});text(t,M+10,y,{bold:1,size:11.5});
       if(sub)text(sub,W-M,y+1,{size:8,color:MUTED,align:'right'});y-=20}
 
     function kv(items,cols){cols=cols||4;const gap=8,bw=(CW-gap*(cols-1))/cols,bh=44;
       for(let i=0;i<items.length;i+=cols){ensure(bh+8);
         items.slice(i,i+cols).forEach((it,j)=>{const x=M+j*(bw+gap);const hi=it[2]==='brand';
-          rect(x,y-bh,bw,bh,{color:hi?BR:ZEBRA,borderColor:hi?BR:LINE,borderWidth:hi?0:.6});
+          rrect(x,y-bh,bw,bh,7,hi?{color:BR}:{color:WHITE,borderColor:LINE,borderWidth:.7});
           text(String(it[0]).toUpperCase(),x+9,y-14,{bold:1,size:6.8,color:hi?mix(BR,.75):MUTED});
           const v=typeof it[1]==='number'?fmt(it[1]):clean(it[1]);
           let s=13;while(s>8&&tw(v,B,s)>bw-18)s-=.5;
@@ -2579,25 +2638,32 @@ function PaktawPdf(PDFLib){
 
     function table(cols,rows,foot,opt){opt=opt||{};
       const tot=cols.reduce((s,c)=>s+c.w,0);cols.forEach(c=>c.px=c.w/tot*CW);
-      const pad=5,fs=opt.size||8.2,lh=fs+2.6;
+      const pad=5,fs=opt.size||(opt.dense?7.8:8.2),lh=fs+2.6,rp=opt.dense?4:7;
       const head=()=>{ensure(22);rect(M,y-17,CW,17,{color:BR_SOFT});let x=M;
         cols.forEach(c=>{const t=String(c.t).toUpperCase();text(t,c.r?x+c.px-pad:x+pad,y-11.5,{bold:1,size:6.8,color:BR,align:c.r?'right':'left'});x+=c.px});y-=17};
       head();
       const drawRow=(row,i,isFoot)=>{const f=isFoot?B:F;
         const cells=row.map((v,j)=>{const c=cols[j];const t=typeof v==='number'?fmt(v):clean(v);return c.r?[t]:wrap(t,f,fs,c.px-2*pad)});
-        const h=Math.max(...cells.map(c=>c.length))*lh+7;
+        const h=Math.max(...cells.map(c=>c.length))*lh+rp;
         if(y-h<FOOT+8){header(false);head()}
-        if(isFoot){hline(M,M+CW,y,INK,.9)}else if(row.hl){rect(M,y-h,CW,h,{color:PINK});hline(M,M+CW,y-h,WHITE,1.2)}else if(i%2===1)rect(M,y-h,CW,h,{color:ZEBRA});
+        if(isFoot){hline(M,M+CW,y,INK,.9)}else if(row.hl){rect(M,y-h,CW,h,{color:opt.cardSecs?RED_TINT:PINK});hline(M,M+CW,y-h,WHITE,1.2)}else if(i%2===1)rect(M,y-h,CW,h,{color:ZEBRA});
         let x=M;row.forEach((v,j)=>{const c=cols[j];const neg=typeof v==='number'&&v<0;
-          if(c.pill&&row.hl&&!isFoot&&cells[j][0]){const t=cells[j][0],ps=fs-.6,pw=tw(t,B,ps)+12,ph=fs+5;const px=c.r?x+c.px-pad-pw:x+pad,py=y-13.4;
-            rect(px+ph/2,py,pw-ph,ph,{color:RED_SOFT});page.drawEllipse({x:px+ph/2,y:py+ph/2,xScale:ph/2,yScale:ph/2,color:RED_SOFT});page.drawEllipse({x:px+pw-ph/2,y:py+ph/2,xScale:ph/2,yScale:ph/2,color:RED_SOFT});
-            text(t,px+pw/2,y-10,{size:ps,bold:1,color:RED,align:'center'});x+=c.px;return}
+          if(c.pill&&!isFoot&&cells[j][0]&&(c.pill!==1||row.hl||opt.cardSecs)){let t=cells[j][0],pc,fc;
+            if(c.pill==='age'){const n=parseInt(t,10);const hot=n>=(opt.od||65);pc=hot?RED_SOFT:rgb(1,.957,.878);fc=hot?RED:AMBER;t=n+' d'}
+            else if(c.pill==='tag'){pc=RED_SOFT;fc=RED}else{t=t+(opt.cardSecs?' d':'');pc=row.hl?RED_SOFT:SOFT;fc=row.hl?RED:MUTED}
+            const ps=fs-.6,pw=tw(t,B,ps)+12,ph=fs+5;const px=c.r?x+c.px-pad-pw:x+pad,py=y-13.4;
+            rect(px+ph/2,py,pw-ph,ph,{color:pc});page.drawEllipse({x:px+ph/2,y:py+ph/2,xScale:ph/2,yScale:ph/2,color:pc});page.drawEllipse({x:px+pw-ph/2,y:py+ph/2,xScale:ph/2,yScale:ph/2,color:pc});
+            text(t,px+pw/2,y-10,{size:ps,bold:1,color:fc,align:'center'});x+=c.px;return}
           if(c.mark&&!isFoot){const m=String(v||'');if(m==='✓'||m==='✗'){const sz=12,bx=x+(c.px-sz)/2,by=y-14.5;const ok=m==='✓';rect(bx,by,sz,sz,{color:ok?GREEN:RED});if(ok){page.drawLine({start:{x:bx+2.8,y:by+6.2},end:{x:bx+5.1,y:by+3.6},thickness:1.6,color:WHITE});page.drawLine({start:{x:bx+5.1,y:by+3.6},end:{x:bx+9.4,y:by+8.8},thickness:1.6,color:WHITE})}else{page.drawLine({start:{x:bx+3.2,y:by+3.2},end:{x:bx+8.8,y:by+8.8},thickness:1.6,color:WHITE});page.drawLine({start:{x:bx+3.2,y:by+8.8},end:{x:bx+8.8,y:by+3.2},thickness:1.6,color:WHITE})}}x+=c.px;return}
           const hot=row.hl&&c.hot&&!isFoot;cells[j].forEach((ln,k)=>text(ln,c.r?x+c.px-pad:x+pad,y-10-k*lh,{size:fs,bold:isFoot||c.b||hot,color:neg||hot?RED:c.muted?MUTED:INK,align:c.r?'right':'left',maxW:c.px-2*pad}));x+=c.px});
         y-=h};
       if(!rows.length){ensure(20);text(opt.empty||'Nothing to show.',M+pad,y-11,{size:8.5,color:MUTED});y-=20}
       let zi=0;
       rows.forEach(r=>{
+        if(r&&r.sec&&opt.cardSecs){ensure(40);if(y-30<FOOT+8){header(false);head()}y-=6;const ret=r.kind==='return';const bg=ret?RED_BG:BR_SOFT,fg=ret?RED:BR;
+          rect(M,y-22,CW,22,{color:bg});page.drawCircle({x:M+pad+3,y:y-11,size:3,color:fg});
+          text(r.sec,M+pad+12,y-14.5,{bold:1,size:9,color:INK});if(r.count)text('-  '+r.count,M+pad+16+tw(clean(r.sec),B,9),y-14.5,{size:8,color:MUTED});
+          if(r.right)text(r.right,M+CW-pad,y-14.5,{bold:1,size:9.5,color:fg,align:'right'});y-=22;zi=0;return}
         if(r&&r.sec){ensure(40);if(y-26<FOOT+8){header(false);head()}y-=4;const red=r.tone==='red';
           if(red){rect(M,y-18,CW,18,{color:RED_BG});rect(M,y-18,2.5,18,{color:RED})}else rect(M,y-18,CW,18,{color:mix(BR,.82)});
           text(r.sec,M+pad+(red?4:0),y-12.5,{bold:1,size:8.2,color:red?RED:BR});if(r.right)text(r.right,M+CW-pad,y-12.5,{bold:1,size:8.2,color:red?RED:BR,align:'right'});y-=18;zi=0;return}
@@ -2622,38 +2688,53 @@ function PaktawPdf(PDFLib){
         text(fmt(it.value)+(it.note?'  ('+it.note+')':''),W-M,y-9,{size:8.5,bold:1,align:'right'});y-=18});y-=8}
 
     function receipt(r){
-      ensure(150);
-      // big receipt band
-      rect(M,y-64,CW,64,{color:BR_SOFT});
-      text('PAYMENT RECEIPT',M+14,y-20,{bold:1,size:8,color:BR});
-      text(r.no||'',M+14,y-42,{bold:1,size:20});
-      text('Date  '+(r.date||''),M+14,y-56,{size:8.5,color:MUTED});
-      text(r.agreed?'PAID NOW (OF '+fmt(r.agreed)+' AGREED)':'AMOUNT RECEIVED',W-M-14,y-20,{bold:1,size:8,color:BR,align:'right'});
-      text(fmt(r.amount),W-M-14,y-44,{bold:1,size:22,color:BR,align:'right'});
-      text(r.currency||'IQD',W-M-14,y-56,{size:8.5,color:MUTED,align:'right'});
-      y-=80;
-      const rows=[['Received from',r.cu],['Customer type',r.ct],['Manual receipt no.',r.manual||'-'],['Payment method',r.method||'-']];
-      if(r.manualAmt!=null)rows.push(['Amount on manual receipt',fmt(r.manualAmt)+(Math.abs(r.manualAmt-r.amount)<=0.5?'  (matches)':r.agreed&&Math.abs(r.manualAmt-r.agreed)<=0.5?'  (agreed amount)':'  (DOES NOT MATCH)')]);
+      ensure(190);const cw=200,lw=CW-cw-18,top=y;
+      // left: details
+      const rows=[['Received from',r.cu],['Customer type',r.ct],['Date',r.date],['Payment method',r.method||'-'],['Manual receipt',r.manual||'-','pen']];
+      if(r.manualAmt!=null)rows.push(['On manual receipt',fmt(r.manualAmt)+(Math.abs(r.manualAmt-r.amount)<=0.5?'  (matches)':r.agreed&&Math.abs(r.manualAmt-r.agreed)<=0.5?'  (agreed amount)':'  (DOES NOT MATCH)')]);
       if(r.note)rows.push(['Note',r.note]);
-      rows.forEach(([k,v])=>{const lines=wrap(v,B,9.5,CW-170);ensure(lines.length*13+6);text(k,M,y-10,{size:8.5,color:MUTED});lines.forEach((l,i)=>text(l,M+170,y-10-i*13,{bold:1,size:9.5}));y-=lines.length*13+5;hline(M,W-M,y+1,LINE,.4)});
-      y-=14;
-      if(r.lines&&r.lines.length){sectionTitle('Invoices settled',r.lines.length+' invoice'+(r.lines.length>1?'s':''));
-        {const hd=r.lines.some(l=>l.disc);table(hd?[{t:'Invoice',w:1.6,b:1},{t:'Type',w:1.5},{t:'Date',w:1.6},{t:'Amount',w:1.8,r:1},{t:'Discount',w:1.8,r:1}]:[{t:'Invoice',w:1.6,b:1},{t:'Type',w:1.6},{t:'Date',w:1.8},{t:'Amount',w:2,r:1}],r.lines.map(l=>{const row=[l.n,l.it==='return'?'Returned sale':'Sale',l.d,l.it==='return'?-l.a:l.a];if(hd)row.push(l.disc?(l.dl?l.dl+'  ':'')+'-'+fmt(l.disc):'');return row}),
-          null,{})}
-        ensure(70);const bx=W-M-210;
-        [['Sales',r.sales],['Returns',-(r.returns||0)],['Net of invoices',r.gross],...(r.drows||[['Discount',r.discount]]).map(d=>[d[0],-(d[1]||0),d[2]]),['Still unpaid (partial)',r.left?-r.left:0]].forEach(([k,v,bo])=>{if((/discount|written|Still/i.test(k))&&!v)return;text(k,bx,y-9,{size:8.5,color:bo?INK:MUTED,bold:bo?1:0});text(fmt(v),W-M,y-9,{size:9,align:'right',color:v<0?RED:INK});y-=14});
-        if(r.agreed){y-=5;hline(bx,W-M,y+3,INK,.9);text('Agreed amount',bx,y-10,{bold:1,size:9.5});text(fmt(r.agreed),W-M,y-10,{bold:1,size:10,align:'right'});y-=16}
-        y-=5;hline(bx,W-M,y+3,INK,.9);text(r.agreed?'Paid now':'Amount received',bx,y-10,{bold:1,size:10});text(fmt(r.amount),W-M,y-10,{bold:1,size:11,align:'right',color:BR});y-=18;
-        if(r.agreed){text('To be paid later',bx,y-9,{bold:1,size:9.5,color:RED});text(fmt(Math.round((r.agreed-r.amount)*100)/100),W-M,y-9,{bold:1,size:10,align:'right',color:RED});y-=16}
-        y-=12}
-      // signatures
-      ensure(70);y-=24;const sw=(CW-40)/2;
-      [['Received by',C.rep||''],['Customer signature & stamp','']].forEach(([l,n],i)=>{const x=M+i*(sw+40);hline(x,x+sw,y,INK,.7);text(l,x,y-12,{size:8,color:MUTED});if(n)text(n,x,y-23,{size:8.5,bold:1})});
-      y-=40}
+      let ly=top-2;
+      rows.forEach(([k,v,ic])=>{const lines=wrap(v,B,9,lw-100);text(k,M,ly-11,{size:8.4,color:MUTED});
+        lines.forEach((l,i2)=>text(l,M+lw,ly-11-i2*12,{bold:1,size:9,align:'right'}));
+        if(ic==='pen'&&r.manual){const px=M+lw-tw(clean(lines[0]),B,9)-14,py=ly-12;page.drawSvgPath('M15.5 3.5a2.1 2.1 0 0 1 3 3L8 17l-4 1 1-4z M3 21.5c2.2-1.6 3.6-1.6 4.4 0s2.2 1.6 4.4 0 3.6-1.6 4.4 0 2.6 1 4.8-.4',{x:px,y:py+10,scale:.45,borderColor:MUTED,borderWidth:2.2})}
+        ly-=lines.length*12+7;hline(M,M+lw,ly+1,LINE,.5)});
+      // right: dark amount card
+      const br=[['Sales settled',r.sales],['Returns deducted',-(r.returns||0)]];(r.drows||[['Discount given',r.discount]]).forEach(d=>{if(d[1])br.push([d[0]==='Discount'?'Discount given':d[0],-(d[1]||0)])});
+      if(r.left)br.push(['Still unpaid (partial)',-r.left]);if(r.agreed)br.push(['Agreed amount',r.agreed]);
+      const wl=wrap(numWords(r.amount)+' dinars',F,7,cw-24).slice(0,2);
+      const ch=74+wl.length*9+br.length*12.5,cx=M+lw+18;
+      rrect(cx,top-ch,cw,ch,10,{color:BR});
+      text(r.agreed?'PAID NOW (OF '+fmt(r.agreed)+' AGREED)':'AMOUNT RECEIVED',cx+12,top-16,{bold:1,size:6.8,color:mix(BR,.7)});
+      {const v=fmt(r.amount);let s2=22;while(s2>10&&tw(v,B,s2)>cw-24)s2-=.5;text(v,cx+12,top-40,{bold:1,size:s2,color:WHITE})}
+      text((r.currency||'IQD'),cx+12,top-52,{size:7.4,color:mix(BR,.7)});
+      wl.forEach((l,k)=>text(l,cx+12,top-62-k*9,{size:7,color:mix(BR,.7)}));
+      let by=top-66-wl.length*9;page.drawLine({start:{x:cx+12,y:by},end:{x:cx+cw-12,y:by},thickness:.5,color:mix(BR,.45)});by-=12;
+      br.forEach(([k,v])=>{text(k,cx+12,by,{size:7.8,color:mix(BR,.75)});text(fmt(v),cx+cw-12,by,{bold:1,size:8.2,color:WHITE,align:'right'});by-=12.5});
+      y=Math.min(ly,top-ch)-18;
+      if(r.agreed){ensure(26);rrect(M,y-22,CW,22,6,{color:RED_TINT,borderColor:RED_LINE,borderWidth:.6});text('To be paid later',M+10,y-14.5,{bold:1,size:8.6,color:RED});text(fmt(Math.round((r.agreed-r.amount)*100)/100),W-M-10,y-14.5,{bold:1,size:9,color:RED,align:'right'});y-=32}
+      // invoice chips
+      const chips=(list,ret,head,tot)=>{if(!list.length)return;ensure(40);text(head+'  -  '+list.length,M,y-10,{bold:1,size:9.5});text((ret?'-':'')+fmt(tot),W-M,y-10,{bold:1,size:9.5,color:ret?RED:INK,align:'right'});y-=18;
+        const cols=5,g=5,cwc=(CW-g*(cols-1))/cols;const hd=list.some(l=>l.disc);const chh=hd?26:18;
+        for(let k=0;k<list.length;k+=cols){ensure(chh+6);list.slice(k,k+cols).forEach((l,j)=>{const x=M+j*(cwc+g);rrect(x,y-chh,cwc,chh,5,{color:WHITE,borderColor:LINE,borderWidth:.6});
+          const nm=String(l.n);const part=/\(part of/.test(nm);const nn='#'+nm.replace(/\s*\(part of.*$/,'')+(part?'*':'');
+          text(trunc(nn,B,7.6,cwc*.5),x+6,y-12,{bold:1,size:7.6});text((ret?'-':'')+fmt(l.a),x+cwc-6,y-12,{size:7.6,color:ret?RED:MUTED,align:'right'});
+          if(hd&&l.disc)text('disc. '+(l.dl?l.dl+' ':'')+'-'+fmt(l.disc),x+cwc-6,y-21.5,{size:6.6,color:AMBER,align:'right'})});y-=chh+5}
+        y-=10};
+      if(r.lines&&r.lines.length){const sl=r.lines.filter(l=>l.it!=='return'),rl=r.lines.filter(l=>l.it==='return');
+        chips(sl,false,'Sales invoices settled',sl.reduce((a,l)=>a+(l.a||0),0));chips(rl,true,'Returned invoices deducted',rl.reduce((a,l)=>a+(l.a||0),0));
+        if(r.lines.some(l=>/\(part of/.test(String(l.n))))para('* Part paid: the amount shown is the part settled by this receipt.',{size:7.4})}
+      // photo + signatures
+      const th=(model.blocks.find(b=>b.type==='images'&&b.items&&b.items[0]&&b.items[0].bytes)||{}).items;
+      ensure(84);y-=8;let sx=M;
+      if(th&&th[0]._img){const im=th[0]._img;const sc=Math.min(86/im.width,64/im.height);const iw=im.width*sc,ih=im.height*sc;
+        rect(M-1,y-ih-1,iw+2,ih+2,{color:LINE});page.drawImage(im,{x:M,y:y-ih,width:iw,height:ih});text('Full size on next page',M,y-ih-10,{size:6.8,color:MUTED});sx=M+Math.max(iw,80)+20}
+      const sw=(W-M-sx-24)/2,ly2=y-44;
+      [['Received by'+(C.rep?' - '+C.rep:'')],['Customer signature']].forEach(([l],i)=>{const x=sx+i*(sw+24);hline(x,x+sw,ly2,INK,.7);text(l,x,ly2-12,{size:7.8,color:MUTED})});
+      y-=84}
 
     async function images(block){
       for(const it of block.items){
-        let img=null;if(it.bytes){try{img=it.type==='png'?await doc.embedPng(it.bytes):await doc.embedJpg(it.bytes)}catch(e){}}
+        let img=it._img||null;if(!img&&it.bytes){try{img=it.type==='png'?await doc.embedPng(it.bytes):await doc.embedJpg(it.bytes)}catch(e){}}
         const maxW=CW,maxH=(H-FOOT-120)/ (block.perPage||2) -40;
         const sc=img?Math.min(maxW/img.width,maxH/img.height,1.5):0;const iw=img?img.width*sc:CW,ih=img?img.height*sc:30;
         ensure(ih+42);
@@ -2666,14 +2747,16 @@ function PaktawPdf(PDFLib){
       }
     }
 
+    for(const b of model.blocks)if(b.type==='images'&&b.items[0]&&b.items[0].bytes){const it=b.items[0];try{it._img=it.type==='png'?await doc.embedPng(it.bytes):await doc.embedJpg(it.bytes)}catch(e){}}
     header(true);
     for(const b of model.blocks){
       if(b.pageBreak&&y<H-160)header(false);
-      if(b.title)sectionTitle(b.title,b.sub,b.type==='images'?320:b.type==='table'?70:b.type==='kv'?100:46);
+      if(b.title&&!b.hideTitle)sectionTitle(b.title,b.sub,b.type==='images'?320:b.type==='table'?70:b.type==='kv'?100:46);
+      if(b.type==='stmtTop')stmtTop(b);else if(b.type==='heroes')heroes(b);else if(b.type==='bars2')bars2(b);else if(b.type==='target')targetBar(b);else if(b.type==='toc')toc(b);else if(b.type==='alert')alertBar(b);else if(b.type==='total')totalLine(b);else if(b.type==='words')wordsLine(b);else if(b.type==='sign')signs(b);
       if(b.type==='kv')kv(b.items,b.cols);
       else if(b.type==='table')table(b.cols,b.rows,b.foot,b);
       else if(b.type==='text')para(b.body,b);
-      else if(b.type==='rtl'){if(b.png){let img=null;try{img=await doc.embedPng(b.png.bytes)}catch(e){}if(img){const h=CW*b.png.h/b.png.w;ensure(h+10);page.drawImage(img,{x:M,y:y-h,width:CW,height:h});y-=h+10}}}
+      else if(b.type==='rtl'){if(b.png){let img=null;try{img=await doc.embedPng(b.png.bytes)}catch(e){}if(img){if(b.box){const iw=CW-28,ih=iw*b.png.h/b.png.w,bh=ih+20;ensure(bh+12);rrect(M,y-bh,CW,bh,8,{color:SOFT});rect(W-M-3,y-bh+6,3,bh-12,{color:BR});page.drawImage(img,{x:M+12,y:y-10-ih,width:iw,height:ih});y-=bh+12}else{const h=CW*b.png.h/b.png.w;ensure(h+10);page.drawImage(img,{x:M,y:y-h,width:CW,height:h});y-=h+10}}}}
       else if(b.type==='callout')callout(b);
       else if(b.type==='bars')bars(b);
       else if(b.type==='receipt')receipt(b.r);
@@ -2687,8 +2770,8 @@ function PaktawPdf(PDFLib){
       text('Page '+(i+1)+' of '+pages.length,W-M,22,{size:7.5,color:MUTED,align:'right'});
       if(C.footer)text(C.footer,M,12,{size:7,color:MUTED});
       text('Made with PAKTAW',W-M,12,{size:6.5,color:mix(MUTED,.5),align:'right'})});
-    return await doc.save();
-  };
+    return {bytes:await doc.save(),pages:secPages};
+  }
 }
 
 
@@ -2711,6 +2794,11 @@ function receiptBlock(x){
     lines:(x.lines||[]).map(l=>{const pp=l.paid!=null&&Math.abs(l.paid-(l.a||0))>0.5;return {n:pp?l.n+' (part of '+fmt(l.a)+')':l.n,it:l.it,a:pp?l.paid:l.a,d:niceDate(l.d),disc:l.disc||0,dl:l.dl||''}}),sales:x.sales,returns:x.returns,gross:x.gross,discount:x.discount,drows:discRows(x),left,agreed:x.agreed||null}};
 }
 function photoItems(x){const l=phs(x);return l.map((p,i)=>({ph:p,caption:(x.no||'')+'   Manual receipt '+(x.manual||'-')+(l.length>1?'   ('+(i+1)+'/'+l.length+')':''),right:fmt(x.amount),sub:x.cu+'  -  '+niceDate(x.date)+'  -  '+methodName(x.method)}))}
+function invCount(x){const l=x.lines||[];const sN=l.filter(i=>i.it!=='return').length,rN=l.length-sN;return [sN?sN+' sale'+(sN===1?'':'s'):'',rN?rN+' return'+(rN===1?'':'s'):''].filter(Boolean).join(', ')||'-'}
+function numWords(n){n=Math.round(Math.abs(Number(n)||0));if(!n)return 'Zero';const a=['','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen'],t=['','','twenty','thirty','forty','fifty','sixty','seventy','eighty','ninety'];
+  const h=x=>{let o=[];if(x>=100){o.push(a[Math.floor(x/100)]+' hundred');x%=100}if(x>=20){o.push(t[Math.floor(x/10)]+(x%10?'-'+a[x%10]:''));}else if(x)o.push(a[x]);return o.join(' ')};
+  const parts=[];[[1e12,'trillion'],[1e9,'billion'],[1e6,'million'],[1e3,'thousand'],[1,'']].forEach(([v,w])=>{const q=Math.floor(n/v);if(q){parts.push(h(q)+(w?' '+w:''));n%=v}});
+  const s=parts.join(', ');return s.charAt(0).toUpperCase()+s.slice(1)}
 function reportModel(o){
   const C=S.company||{};
   const r=o.range||['0000-00-00','9999-99-99'];
@@ -2737,25 +2825,30 @@ function reportModel(o){
     const name=o.cust;const ct=(inv[0]||money[0]||{}).ct;
     const un=inv.filter(i=>i.st!=='paid');
     const hasM=un.some(i=>chkState(i.k));
-    const hasN=un.some(i=>noteOf(i));const wN=r=>{if(hasN)r.splice(3,0,r.__n||'');if(hasM)r.unshift(r.__m||'');return r};
+    const hasN=un.some(i=>noteOf(i));const showT=ORD()==='date';const wN=r=>{if(!showT)r.splice(2,1);if(hasN)r.splice(showT?3:2,0,r.__n||'');if(hasM)r.unshift(r.__m||'');return r};
     let bal=0;const rows=typedRows(un,i=>{const v=signed(i);bal+=v;const r=[niceDate(invDate(i)),i.n,i.it==='return'?'Returned sale':'Sale',i.it==='return'?'':i.a,i.it==='return'?-i.a:'',bal,i.it==='sale'?String(ageOf(i)):''];r.__n=noteOf(i);r.__m=({ok:'✓',bad:'✗'})[chkState(i.k)]||'';if(isOD(i))r.hl=1;return wN(r)},
       (g,t)=>wN([t==='sale'?'Total sales':'Total returns','','',t==='sale'?g.reduce((a,i)=>a+(i.a||0),0):'',t==='return'?-g.reduce((a,i)=>a+(i.a||0),0):'','','']));
     const totS=un.filter(i=>i.it==='sale').reduce((a,i)=>a+(i.a||0),0),totR=un.filter(i=>i.it==='return').reduce((a,i)=>a+(i.a||0),0);
     const od=un.filter(isOD);const sales=un.filter(i=>i.it==='sale');const oldest=sales.length?Math.max(...sales.map(ageOf)):0;
     const pays=money.filter(x=>x.type==='in').slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
     const odS=od.reduce((a,i)=>a+signed(i),0),odNet=Math.max(0,Math.round((odS-totR)*100)/100);
-    blocks.push({type:'kv',cols:3,items:[['Total sales',totS],['Total returns',-totR,'neg'],['Balance due',bal,'brand'],[OD()+'+ days · '+od.length+' sale'+(od.length===1?'':'s')+(oldest?' (oldest '+oldest+' d)':''),odS],['Less all returns',-totR],[OD()+'+ days due after returns',odNet,odNet?'neg':'brand']]});
+    const nS=sales.length,nR=un.length-sales.length;
+    blocks.push({type:'stmtTop',cust:name,sub:ctName(ct),cards:[['Total sales',totS,nS+' invoice'+(nS===1?'':'s')],['Total returns',-totR,nR+' invoice'+(nR===1?'':'s'),'neg'],['Balance due',bal,'IQD - '+un.length+' unpaid','brand']]});
+    if(od.length)blocks.push({type:'alert',head:OD()+'+ days: '+od.length+' sales invoice'+(od.length===1?'':'s')+' - '+fmt(odS),sub:(totR?fmt(odNet)+' after all returns - ':'')+(oldest?'oldest '+oldest+' days - ':'')+'please pay these first'});
     {const who=personOf(name)||name;const ordK=ORD()==='date'?'بە ڕیزی بەروار، کۆنترین لە پێشەوە':ORD()==='returnsFirst'?'سەرەتا پسوولەکانی گەڕاوە و پاشان پسوولەکانی فرۆش':'سەرەتا پسوولەکانی فرۆش و پاشان پسوولەکانی گەڕاوە';
      const odTxt=od.length?' ئەو ڕیزانەی بە ڕەنگی پەمەیین '+OD()+' ڕۆژ یان زیاتریان تێپەڕیوە ('+od.length+' پسوولە، کۆی '+fmt(od.reduce((a,i)=>a+signed(i),0))+(totR?'، یان '+fmt(odNet)+' دوای دەرکردنی هەموو گەڕاوەکان':'')+')؛ تکایە سەرەتا پێویستە پاکتاوی ئەو پسووڵانە بکرێت.':'';
-     blocks.push({type:'rtl',body:'بەڕێز '+who+'، ئەمە دەرخستەی ئەژمارەکەتانە تا بەرواری '+niceDate(today())+'. هەموو ئەو پسوولانەی هێشتا پارەیان نەدراوە تێیدا نووسراون، '+ordK+'، لەگەڵ باڵانسی بەردەوام. پسوولەکانی گەڕاوە لە باڵانس دەردەکرێن، و بڕی '+OD()+' ڕۆژ و زیاتری سەرەوەش دوای دەرکردنی هەموو گەڕاوەکانە.'+odTxt+(hasM?' ئەو پسوولانەی نیشانەی سەوزیان لەسەرە لەگەڵتان پشکنراون و هاوتان، و ئەوانەی نیشانەی سووریان لەسەرە هاوتا نین و لەگەڵ کۆمپانیا ڕاست دەکرێنەوە.':'')+' لەگەڵ ئەوپەڕی پێزانینمان بۆ ھاوکاریتان.'})}
-    blocks.push({type:'table',title:'Statement of account',sub:un.length+' unpaid invoices',cols:(hasM?[{t:'',w:.45,mark:1}]:[]).concat(hasN?[{t:'Date',w:1.3},{t:'Invoice',w:1,b:1},{t:'Type',w:1.1,muted:1},{t:'Note',w:2.2,muted:1},{t:'Debit',w:1.4,r:1},{t:'Credit',w:1.4,r:1},{t:'Balance',w:1.6,r:1,b:1},{t:'Days',w:.8,r:1,muted:1,hot:1}]:[{t:'Date',w:1.4},{t:'Invoice',w:1,b:1},{t:'Type',w:1.4,muted:1},{t:'Debit',w:1.5,r:1},{t:'Credit',w:1.5,r:1},{t:'Balance',w:1.7,r:1,b:1},{t:'Days',w:.9,r:1,muted:1,hot:1}]),
-      rows,foot:un.length?wN(['Balance due','','',sales.reduce((a,i)=>a+(i.a||0),0),-un.filter(i=>i.it==='return').reduce((a,i)=>a+(i.a||0),0),bal,'']):null,empty:'Nothing is unpaid. Thank you.'});
+     blocks.push({type:'rtl',box:1,body:'بەڕێز '+who+'، ئەمە دەرخستەی ئەژمارەکەتانە تا بەرواری '+niceDate(today())+'. هەموو ئەو پسوولانەی هێشتا پارەیان نەدراوە تێیدا نووسراون، '+ordK+'، لەگەڵ باڵانسی بەردەوام. پسوولەکانی گەڕاوە لە باڵانس دەردەکرێن، و بڕی '+OD()+' ڕۆژ و زیاتری سەرەوەش دوای دەرکردنی هەموو گەڕاوەکانە.'+odTxt+(hasM?' ئەو پسوولانەی نیشانەی سەوزیان لەسەرە لەگەڵتان پشکنراون و هاوتان، و ئەوانەی نیشانەی سووریان لەسەرە هاوتا نین و لەگەڵ کۆمپانیا ڕاست دەکرێنەوە.':'')+' لەگەڵ ئەوپەڕی پێزانینمان بۆ ھاوکاریتان.'})}
+    {const cols=(hasM?[{t:'',w:.45,mark:1}]:[]).concat([{t:'Date',w:1.3},{t:'Invoice',w:1,b:1}],showT?[{t:'Type',w:1.1,muted:1}]:[],hasN?[{t:'Note',w:2.4,muted:1}]:[],[{t:'Debit',w:1.4,r:1},{t:'Credit',w:1.4,r:1},{t:'Balance',w:1.6,r:1,b:1},{t:'Days',w:.9,r:1,muted:1,hot:1,pill:1}]);
+     const rr=rows.filter(x=>!(x&&x.sub)).map(x=>{if(x&&x.sec){const ret=/^Return/.test(x.sec);return {sec:x.sec,count:x.right,kind:ret?'return':'sale',right:ret?'-'+fmt(totR):fmt(totS)}}return x});
+     blocks.push({type:'table',title:'Statement of account',hideTitle:1,cardSecs:1,sub:un.length+' unpaid invoices',cols,rows:rr,foot:null,xlsFoot:un.length?wN(['Balance due','','',totS,-totR,bal,'']):null,empty:'Nothing is unpaid. Thank you.'});
+     if(un.length){blocks.push({type:'total',left:fmt(totS)+' sales  -  '+fmt(totR)+' returns',label:'Balance due',value:bal});blocks.push({type:'words',text:numWords(bal)+' Iraqi dinars'})}}
     const iv=un.filter(i=>i.iss);
     if(iv.length)blocks.push({type:'table',title:'Invoices under review',sub:'raised by you, being checked with the company',cols:[{t:'Invoice',w:1},{t:'Date',w:1.4},{t:'Issue',w:1.8},{t:'Note',w:4},{t:'Amount',w:1.5,r:1}],rows:iv.map(i=>[i.n,niceDate(invDate(i)),i.iss.cat,i.iss.note,signed(i)])});
     if(pays.length)blocks.push({type:'table',title:'Your recent payments',sub:pays.length>10?'last 10 of '+pays.length:pays.length+' payment'+(pays.length>1?'s':''),cols:[{t:'Date',w:1.4},{t:'Receipt',w:1.3,b:1},{t:'Manual no.',w:1.1},{t:'Method',w:1.1,muted:1},{t:'Invoices',w:2.4,muted:1},{t:'Discount',w:1.2,r:1},{t:'Amount',w:1.5,r:1}],
-      rows:pays.slice(0,10).map(x=>[niceDate(x.date),x.no||'-',x.manual||'-',methodName(x.method),(x.lines||[]).map(l=>(l.it==='return'?'R-':'')+l.n).join(', '),x.discount||0,x.amount])});
+      rows:pays.slice(0,10).map(x=>[niceDate(x.date),x.no||'-',x.manual||'-',methodName(x.method),invCount(x),x.discount||0,x.amount])});
     blocks.push({type:'text',body:'Please arrange payment of the balance due'+(C.rep?' with '+C.rep:'')+(C.phone?'. For any questions call '+C.phone:'')+'. If any invoice above looks wrong, tell us and we will check it with you.'});
-    return {title:'Statement of account',meta:[name,ctName(ct),'As of '+niceDate(today()),C.rep?'Prepared by '+C.rep:''].filter(Boolean),company:C,blocks};
+    blocks.push({type:'sign'});
+    return {title:'Statement of account',meta:['As of '+niceDate(today()),C.rep?'Prepared by '+C.rep:''].filter(Boolean),company:C,blocks};
   }
   if(o.kind==='issues'){
     const iv=inv.filter(i=>i.iss).sort((a,b)=>a.cu.localeCompare(b.cu)||invDate(a).localeCompare(invDate(b)));
@@ -2771,11 +2864,16 @@ function reportModel(o){
   }
 
   if(sec.has('summary')){
-    const net=D.sales-D.rets;
-    blocks.push({type:'kv',title:'Summary',sub:per,cols:4,items:[
-      ['Sales invoiced',D.sales],['Returned',-D.rets,'neg'],['Net invoiced',net],['Collection rate',net>0?Math.round(D.rec/net*100)+'%':'-'],
-      ['Received',D.rec],['Discounts given',-D.disc,'neg'],...(o.cust?[['Sales invoices',String(D.pInv.filter(i=>i.it==='sale').length)],['Returned invoices',String(D.pInv.filter(i=>i.it==='return').length)]]:[['Sent to company',D.sent],['Cash on hand',D.cash]]),
-      ['Outstanding now',D.outstanding,'brand'],['Unpaid invoices',String(D.due.length)],['Open issues',String(inv.filter(i=>i.iss).length),inv.some(i=>i.iss)?'warn':''],['Receipts',String(pIn.length)]]});
+    const net=D.sales-D.rets;const odL=D.due.filter(isOD);const odV=odL.reduce((a,i)=>a+signed(i),0);const nCu=new Set(pIn.map(x=>x.cu)).size;
+    blocks.push({type:'heroes',items:[['Collected',D.rec,pIn.length+' receipt'+(pIn.length===1?'':'s')+(o.cust?'':' - '+nCu+' customer'+(nCu===1?'':'s')),'brand'],['Outstanding',D.outstanding,D.due.length+' invoices - all dates'],[OD()+'+ days',odV,odL.length+' invoices'+(o.cust?'':' - '+new Set(odL.map(i=>i.cu)).size+' customers'),odV>0?'red':'']],
+      mini:o.cust?[['Sales invoiced',D.sales],['Returned',-D.rets,'neg'],['Discounts given',-D.disc,'neg'],['Collection rate',net>0?Math.round(D.rec/net*100)+'%':'-'],['Open issues',String(inv.filter(i=>i.iss).length),inv.some(i=>i.iss)?'warn':'']]
+        :[['Sales invoiced',D.sales],['Returned',-D.rets,'neg'],['Discounts given',-D.disc,'neg'],['Sent to company',D.sent],['Cash on hand',D.cash]]});
+    if(!o.cust){const top=D.custs.filter(c=>c.due>0).slice(0,5);
+      blocks.push({type:'bars2',panels:[{title:'Outstanding by age',sub:'IQD, after returns',items:D.B.filter(b=>b.v>0).map((b,i)=>({label:b.n,value:b.v,tone:'red'}))},{title:'Who owes the most',sub:'Top '+top.length+' of '+D.custs.filter(c=>c.due>0).length+' customers',items:top.map(c=>({label:c.name,value:c.due}))}]});
+      const t=TG();const now=new Date();const cm=iso(now).slice(0,7);
+      if(t&&t.amount&&r[0].slice(0,7)<=cm&&r[1].slice(0,7)>=cm){const ms=monthStats(now.getFullYear(),now.getMonth());const dl=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1;const need=Math.max(0,ms.target-ms.got);
+        blocks.push({type:'target',head:MONTHS[now.getMonth()]+' target',got:ms.got,target:ms.target,pct:ms.target?Math.round(ms.got/ms.target*1000)/10:0,left:need?'Still needed '+fmt(need):'Target reached',right:need?'Per day '+fmt(Math.ceil(need/dl))+'  -  '+dl+' days left':''})}}
+    blocks.push({type:'toc',items:[]});
   }
   if(sec.has('monthly')){
     const now=new Date();let end=r[1].startsWith('9999')?new Date(now.getFullYear(),now.getMonth(),1):new Date(+r[1].slice(0,4),+r[1].slice(5,7)-1,1);
@@ -2804,7 +2902,7 @@ function reportModel(o){
   }
   if(sec.has('receipts')){
     blocks.push({type:'table',title:'Receipts',sub:D.pm.length+(D.pm.length===1?' record':' records'),cols:[{t:'Date',w:1.4},{t:'PAKTAW no.',w:1.4,b:1},{t:'Manual',w:1},{t:'Customer',w:2.4},{t:'Invoices',w:2.2,muted:1},{t:'Discount',w:1.2,r:1},{t:'Amount',w:1.5,r:1}],
-      rows:D.pm.map(x=>[niceDate(x.date),x.no||'-',x.manual||'-',x.type==='in'?x.cu:'Sent to company',(x.lines||[]).map(l=>(l.it==='return'?'R-':'')+l.n).join(', '),x.discount||0,x.type==='in'?x.amount:-x.amount]),
+      rows:D.pm.map(x=>[niceDate(x.date),x.no||'-',x.manual||'-',x.type==='in'?x.cu:'Sent to company',invCount(x),x.discount||0,x.type==='in'?x.amount:-x.amount]),
       foot:D.pm.length?['Total','','','','',pIn.reduce((s,x)=>s+(x.discount||0),0),D.pm.reduce((s,x)=>s+(x.type==='in'?x.amount:-x.amount),0)]:null,empty:'No receipts in this period.'});
   }
   if(sec.has('issues')){const iv=inv.filter(i=>i.iss);
@@ -2816,13 +2914,21 @@ function reportModel(o){
     blocks.push({type:'table',title:'Overdue invoices',sub:'unpaid sales older than '+OD()+' days',cols:[{t:'Customer',w:2.8,b:1},{t:'Invoice',w:1.1},{t:'Date',w:1.5},{t:'Days',w:.9,r:1},{t:'Issue',w:1.4,muted:1},{t:'Amount',w:1.7,r:1}],
       rows:od.map(i=>[i.cu,i.n,niceDate(invDate(i)),String(ageOf(i)),i.iss?i.iss.cat:'',signed(i)]),foot:od.length?['Total','','','','',od.reduce((a,i)=>a+signed(i),0)]:null,empty:'No unpaid invoice is older than '+OD()+' days.'})}
   if(sec.has('due')){const due=D.due;const totS=due.filter(i=>i.it==='sale').reduce((a,i)=>a+(i.a||0),0),totR=due.filter(i=>i.it==='return').reduce((a,i)=>a+(i.a||0),0);
-    blocks.push({type:'table',title:'Outstanding invoices',sub:due.length+' unpaid - all dates',cols:[{t:'Customer',w:2.8,b:1},{t:'Invoice',w:1.1},{t:'Type',w:1.1,muted:1},{t:'Date',w:1.5},{t:'Age',w:.9,r:1,muted:1},{t:'Amount',w:1.7,r:1}],
-      rows:typedRows(due,i=>{const d=invDate(i);return [i.cu+(i.iss?'  (issue)':''),i.n,i.it==='return'?'Return':'Sale',niceDate(d),d?Math.floor((Date.now()-new Date(d+'T00:00:00'))/864e5)+'d':'',signed(i)]},(g,t)=>[t==='sale'?'Total sales':'Total returns','','','','',g.reduce((a,i)=>a+signed(i),0)]),
-      foot:due.length?['Balance (sales '+fmt(totS)+' - returns '+fmt(totR)+')','','','','',due.reduce((s,i)=>s+signed(i),0)]:null,empty:'Nothing outstanding.'});
+    const gm={};due.forEach(i=>{(gm[i.cu]=gm[i.cu]||{cu:i.cu,ct:i.ct,l:[],t:0}).l.push(i);gm[i.cu].t+=signed(i)});const gs=Object.values(gm).sort((a,b)=>b.t-a.t);
+    const ageS=i=>{const d=invDate(i);return d?String(Math.floor((Date.now()-new Date(d+'T00:00:00'))/864e5)):''};
+    const rows=[];gs.forEach(g=>{rows.push({sec:g.cu,count:ctShort(g.ct)+' - '+g.l.length+' unpaid',kind:'sale',right:fmt(g.t)});
+      g.l.slice().sort((a,b)=>(a.it===b.it?0:a.it==='sale'?-1:1)||invDate(a).localeCompare(invDate(b))).forEach(i=>rows.push(['#'+i.n+(i.iss?'  (issue)':''),niceDate(invDate(i)),i.it==='return'?'Return':'',ageS(i),signed(i)]))});
+    blocks.push({type:'table',title:'Outstanding by customer',sub:gs.length+' customers - '+due.length+' invoices',cardSecs:1,dense:1,od:OD(),cols:[{t:'Invoice',w:1.5,b:1},{t:'Date',w:1.4,muted:1},{t:'Type',w:1.1,pill:'tag'},{t:'Days',w:1.1,r:1,pill:'age'},{t:'Amount',w:2,r:1}],rows,
+      xlsCols:[{t:'Customer',w:2.8,b:1},{t:'Invoice',w:1.1},{t:'Type',w:1.1,muted:1},{t:'Date',w:1.5},{t:'Age',w:.9,r:1,muted:1},{t:'Amount',w:1.7,r:1}],
+      xlsRows:typedRows(due,i=>{const d=invDate(i);return [i.cu+(i.iss?'  (issue)':''),i.n,i.it==='return'?'Return':'Sale',niceDate(d),d?Math.floor((Date.now()-new Date(d+'T00:00:00'))/864e5)+'d':'',signed(i)]},(g,t)=>[t==='sale'?'Total sales':'Total returns','','','','',g.reduce((a,i)=>a+signed(i),0)]),
+      foot:null,
+      xlsFoot:due.length?['Balance (sales '+fmt(totS)+' - returns '+fmt(totR)+')','','','','',due.reduce((s,i)=>s+signed(i),0)]:null,empty:'Nothing outstanding.'});
+    if(due.length)blocks.push({type:'total',left:fmt(totS)+' sales  -  '+fmt(totR)+' returns',label:'Balance',value:due.reduce((s,i)=>s+signed(i),0),noXls:1});
   }
   if(sec.has('attach')){const ph=pIn.filter(x=>x.photo);
     if(ph.length)blocks.push({type:'images',title:'Attachments - manual receipt photos',sub:ph.length+' photos',pageBreak:true,items:ph.flatMap(photoItems),perPage:2});
   }
+  {const tc=blocks.find(b=>b.type==='toc');if(tc){tc.items=blocks.filter(b=>b.title&&b.type!=='toc').map(b=>({label:b.title,sub:b.sub,key:b.title}));if(tc.items.length<2||o.cust)blocks.splice(blocks.indexOf(tc),1)}}
   return {title:o.cust?o.cust:(o.title||'Collections report'),meta,company:C,blocks};
 }
 
@@ -2850,7 +2956,7 @@ async function rtlPara(t){
   const W=1600,FS=30,LH=54,cv=document.createElement('canvas');let g=cv.getContext('2d');const F='500 '+FS+'px Vazirmatn, Tahoma, Arial, sans-serif';g.font=F;g.direction='rtl';
   const words=String(t).replace(/\s+/g,' ').trim().split(' ');const lines=[];let cur='';
   for(const w of words){const n=cur?cur+' '+w:w;if(g.measureText(n).width>W-8&&cur){lines.push(cur);cur=w}else cur=n}if(cur)lines.push(cur);
-  cv.width=W;cv.height=lines.length*LH+14;g=cv.getContext('2d');g.font=F;g.direction='rtl';g.textAlign='right';g.textBaseline='alphabetic';g.fillStyle='#4a5a54';
+  cv.width=W;cv.height=lines.length*LH+14;g=cv.getContext('2d');g.font=F;g.direction='rtl';g.textAlign='right';g.textBaseline='alphabetic';g.fillStyle='#22302a';
   lines.forEach((l,i)=>g.fillText(l,W-2,i*LH+40));
   const blob=await new Promise(r=>cv.toBlob(r,'image/png'));return {bytes:new Uint8Array(await blob.arrayBuffer()),w:cv.width,h:cv.height}}
 async function renderArabic(model){
@@ -2895,6 +3001,13 @@ function xlsxFromModel(model){
   model.blocks.forEach(b=>{
     if(b.type==='kv'){sum.push([(b.title||'Summary').toUpperCase(),b.sub||'']);b.items.forEach(it=>sum.push([it[0],toCell(it[1])]));sum.push([])}
     else if(b.type==='bars'){sum.push([(b.title||'').toUpperCase(),b.sub||'']);b.items.forEach(it=>sum.push([it.label,it.value,it.note||'']));sum.push([])}
+    else if(b.type==='stmtTop'){sum.push(['STATEMENT FOR',b.cust]);sum.push(['Customer type',b.sub||'']);b.cards.forEach(c=>sum.push([c[0],toCell(c[1])]));sum.push([])}
+    else if(b.type==='alert'){sum.push([b.head]);if(b.sub)sum.push([b.sub]);sum.push([])}
+    else if(b.type==='total'){sum.push([b.label||'Balance due',b.value]);sum.push([])}
+    else if(b.type==='words'){sum.push(['In words: '+b.text]);sum.push([])}
+    else if(b.type==='heroes'){sum.push(['SUMMARY']);b.items.forEach(c=>sum.push([c[0],toCell(c[1]),c[2]||'']));(b.mini||[]).forEach(m=>sum.push([m[0],toCell(m[1])]));sum.push([])}
+    else if(b.type==='bars2'){b.panels.forEach(pn=>{sum.push([pn.title.toUpperCase(),pn.sub||'']);pn.items.forEach(it=>sum.push([it.label,it.value]));sum.push([])})}
+    else if(b.type==='target'){sum.push([b.head,b.got,'of '+b.target,b.pct+'%']);sum.push([])}
     else if(b.type==='text'||b.type==='rtl'){sum.push([b.body]);sum.push([])}
     else if(b.type==='callout'){sum.push([String(b.label).toUpperCase(),b.value]);(b.lines||[]).forEach(l=>sum.push([l]));sum.push([])}
     else if(b.type==='receipt'){const r=b.r;sum.push(['PAYMENT RECEIPT',r.no]);
@@ -2905,9 +3018,10 @@ function xlsxFromModel(model){
   });
   if(sum.length>head.length||!tables.length)XLSX.utils.book_append_sheet(wb,finish(sum,[36,24,16]),sheetName(tables.length?'Summary':model.title));
   tables.forEach(t=>{
+    if(t.xlsCols)t=Object.assign({},t,{cols:t.xlsCols,rows:t.xlsRows||t.rows,foot:t.xlsFoot||t.foot,xlsFoot:null});
     const tot=t.cols.reduce((a,c)=>a+c.w,0);
-    const aoa=[[t.title+(t.sub?'  ('+t.sub+')':'')],[],t.cols.map(c=>c.t)].concat(t.rows.map(r=>r&&r.sec?[String(r.sec).toUpperCase()].concat(r.right?Array(t.cols.length-2).fill('').concat([r.right]):[]):r&&r.sub?r.sub.map(toCell):r.map(toCell)));
-    if(t.foot)aoa.push(t.foot.map(toCell));
+    const aoa=[[t.title+(t.sub?'  ('+t.sub+')':'')],[],t.cols.map(c=>c.t)].concat(t.rows.map(r=>r&&r.sec?[String(r.sec).toUpperCase()+(r.count?' - '+r.count:'')].concat(r.right?Array(t.cols.length-2).fill('').concat([r.right]):[]):r&&r.sub?r.sub.map(toCell):r.map(toCell)));
+    if(t.foot||t.xlsFoot)aoa.push((t.foot||t.xlsFoot).map(toCell));
     const widths=t.cols.map(c=>({wch:Math.max(10,Math.min(60,Math.round(c.w/tot*120))),id:/invoice|manual|customers|^no/i.test(c.t)}));
     XLSX.utils.book_append_sheet(wb,finish(aoa,widths,2,t.cols.length),sheetName(t.title));
   });
@@ -3074,7 +3188,7 @@ function openOverdue(){
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 76 · 21 Dec 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 78 · 21 Dec 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
@@ -3223,14 +3337,15 @@ function dailyData(date){
 }
 function dailyModel(date,photos){
   const C=S.company||{};const D=dailyData(date);const blocks=[];
-  blocks.push({type:'kv',cols:3,items:[['Received',D.rec,'brand'],['Sent to company',D.sent],['Kept (received - sent)',D.rec-D.sent],['Cash',D.cash],['Transfer',D.transfer],['Cheque',D.cheque],['Discounts given',-D.disc,'neg'],['Receipts',String(D.ins.length)],['Customers',String(new Set(D.ins.map(x=>x.cu)).size)]]});
+  blocks.push({type:'heroes',items:[['Received',D.rec,D.ins.length+' receipt'+(D.ins.length===1?'':'s')+' - '+new Set(D.ins.map(x=>x.cu)).size+' customer'+(new Set(D.ins.map(x=>x.cu)).size===1?'':'s'),'brand'],['Sent to company',D.sent,''],['Kept',D.rec-D.sent,'received - sent']],
+    mini:[['Cash',D.cash],['Transfer',D.transfer],['Cheque',D.cheque],['Discounts given',-D.disc,'neg']]});
   if(D.mans.length)blocks.push({type:'text',body:'Manual receipts used: '+D.mans.join(', ')+' ('+D.mans.length+').'});
   blocks.push({type:'table',title:'Payments received',sub:D.ins.length+' receipts',cols:[{t:'PAKTAW no.',w:1.3,b:1},{t:'Manual',w:1},{t:'Customer',w:2.6},{t:'Method',w:1.8,muted:1},{t:'Invoices',w:2.2,muted:1},{t:'Discount',w:1.2,r:1},{t:'Amount',w:1.6,r:1}],
-    rows:D.ins.map(x=>[x.no||'-',x.manual||'-',x.cu,methodName(x.method)+(x.cheque?' '+x.cheque.no+' due '+niceDate(x.cheque.due):'')+(x.partial?' (partial)':''),(x.lines||[]).map(l=>(l.it==='return'?'R-':'')+l.n).join(', '),x.discount||0,x.amount]),
+    rows:D.ins.map(x=>[x.no||'-',x.manual||'-',x.cu,methodName(x.method)+(x.cheque?' '+x.cheque.no+' due '+niceDate(x.cheque.due):'')+(x.partial?' (partial)':''),invCount(x),x.discount||0,x.amount]),
     foot:D.ins.length?['Total','','','','',D.disc,D.rec]:null,empty:'No payments received on this day.'});
   if(D.outs.length)blocks.push({type:'table',title:'Sent to company',cols:[{t:'Method',w:1.5},{t:'Reference / note',w:5},{t:'Amount',w:1.8,r:1}],rows:D.outs.map(x=>[methodName(x.method),x.note||'',x.amount]),foot:['Total','',D.sent]});
   if(D.bounced.length)blocks.push({type:'table',title:'Bounced cheques',cols:[{t:'Customer',w:3},{t:'Cheque',w:2},{t:'Amount',w:1.8,r:1}],rows:D.bounced.map(x=>[x.cu,x.cheque?x.cheque.no:'',x.amount])});
-  blocks.push({type:'text',body:'Signature: ______________________________          Received by company: ______________________________'});
+  blocks.push({type:'sign',labels:['Prepared by'+(C.rep?' - '+C.rep:''),'Received by company']});
   const ph=D.ins.filter(x=>x.photo);
   if(photos&&ph.length)blocks.push({type:'images',title:'Attachments - manual receipt photos',sub:ph.length+' photos',pageBreak:true,items:ph.flatMap(photoItems),perPage:2});
   return {title:'Daily collection report',meta:[new Date(date+'T00:00:00').toLocaleDateString('en-GB',{weekday:'long'})+' '+niceDate(date),C.rep?'Collected by '+C.rep:'','Generated '+niceDate(today())].filter(Boolean),company:C,blocks};
@@ -3738,9 +3853,8 @@ function transferModel(o){const C=S.company||{};const ls=(o.rcpts||[]).map(r=>{c
   const lines=xs.flatMap(x=>(x.lines||[]).map(l=>({x,l})));const sales=lines.filter(o=>o.l.it!=='return'),rets=lines.filter(o=>o.l.it==='return');
   const linked=ls.reduce((s,l)=>s+l.a,0),other=o.amount-linked;
   const blocks=[
-    {type:'kv',cols:3,items:[['Amount sent',o.amount,'brand'],['Receipts',String(ls.length)],['Customers',String(new Set(xs.map(x=>x.cu)).size)],
-      ['Sales invoices settled',String(sales.length)],['Returned invoices deducted',String(rets.length),rets.length?'neg':''],['Total discount',sum(x=>x.discount)]]},
-    {type:'kv',cols:4,items:[['Sales total',sum(x=>x.sales)],['Returns deducted',-Math.abs(sum(x=>x.returns)),'neg'],['Discounts',-Math.abs(sum(x=>x.discount)),'neg'],['Collected',sum(x=>x.amount),'brand']]},
+    {type:'heroes',items:[['Amount sent',o.amount,ls.length+' receipt'+(ls.length===1?'':'s')+' - '+new Set(xs.map(x=>x.cu)).size+' customers','brand'],['Collected',sum(x=>x.amount),'from these receipts'],['Discounts',-Math.abs(sum(x=>x.discount)),'given to customers',sum(x=>x.discount)?'red':'']],
+      mini:[['Sales total',sum(x=>x.sales)],['Returns deducted',-Math.abs(sum(x=>x.returns)),'neg'],['Sales invoices',String(sales.length)],['Returned invoices',String(rets.length)]]},
     {type:'table',title:'Receipts included',sub:ls.length+' receipts',cols:[{t:'Date',w:1.75},{t:'Receipt',w:1.75,b:1},{t:'Manual',w:1.25},{t:'Customer',w:2.5},{t:'Sales',w:1.6,r:1},{t:'Returns',w:1.4,r:1},{t:'Discount',w:1.3,r:1},{t:'Received',w:1.6,r:1},{t:'Sent now',w:1.6,r:1}],
       rows:ls.map(l=>[niceDate(l.x.date),l.x.no||'-',l.x.manual||'-',l.x.cu||'',l.x.sales||0,l.x.returns?-Math.abs(l.x.returns):0,l.x.discount?-Math.abs(l.x.discount):0,l.x.amount||0,l.a]),
       foot:['Total','','','',sum(x=>x.sales),-Math.abs(sum(x=>x.returns)),-Math.abs(sum(x=>x.discount)),sum(x=>x.amount),linked]},
@@ -3984,7 +4098,7 @@ function bulkModel(names,forXls){
     if(forXls)bs=bs.filter(b=>b.type==='table'&&b.title==='Statement of account');
     bs=bs.map(b=>Object.assign({},b));
     bs.forEach(b=>{if(b.type==='table'&&b.title==='Statement of account'){b.title=forXls?n:'Statement of account';b.sub=(forXls?ctName((allInv(true).find(i=>i.cu===n)||{}).ct)+' - ':'')+b.sub}});
-    if(!forXls&&bs.length){bs[0].title=n;bs[0].sub=m.meta[1]||'';bs[0].pageBreak=true}
+    if(!forXls&&bs.length){bs[0].pageBreak=true}
     blocks.push(...bs)});
   return {title:'Customer statements',meta:[names.length+' customers','As of '+niceDate(today()),C.rep?'Prepared by '+C.rep:''].filter(Boolean),company:C,blocks};
 }
@@ -4143,8 +4257,8 @@ function monthEndData(ym){const r=monthRange(ym);
   return {ym,r,rin,out,bounced,got,disc,sent,nInv,noPh,chq,agr,cus:new Set(rin.map(x=>x.cu)).size}}
 function monthEndModel(ym,withPhotos){
   const D=monthEndData(ym),C=S.company||{};const blocks=[];
-  blocks.push({type:'kv',cols:3,items:[['Receipts',String(D.rin.length)],['Customers',String(D.cus)],['Invoices settled',String(D.nInv)],['Total collected',D.got,'brand'],['Discounts given',-D.disc,D.disc?'neg':''],['Sent to company',D.sent],
-    ['Kept this month',Math.round((D.got-D.sent)*100)/100],['Cheques not cleared',D.chq.length?D.chq.length+' · '+fmt(D.chq.reduce((a,x)=>a+x.amount,0)):'0'],['Photos attached',(D.rin.length-D.noPh.length)+' of '+D.rin.length]]});
+  blocks.push({type:'heroes',items:[['Total collected',D.got,D.rin.length+' receipt'+(D.rin.length===1?'':'s')+' - '+D.cus+' customer'+(D.cus===1?'':'s'),'brand'],['Sent to company',D.sent,''],['Kept this month',Math.round((D.got-D.sent)*100)/100,'received - sent']],
+    mini:[['Invoices settled',String(D.nInv)],['Discounts given',-D.disc,D.disc?'neg':''],['Cheques not cleared',D.chq.length?D.chq.length+' - '+fmt(D.chq.reduce((a,x)=>a+x.amount,0)):'0'],['Photos attached',(D.rin.length-D.noPh.length)+' of '+D.rin.length]]});
   blocks.push({type:'text',body:'Collections report for '+monthName(ym)+(C.rep?', prepared by '+C.rep:'')+'. It lists every payment collected from customers during the month, the invoices each payment settled, the money sent to the company, and the photos of the manual receipts.'});
   blocks.push({type:'table',title:'Payments received',sub:D.rin.length+' receipts',cols:[{t:'Date',w:1.3},{t:'PAKTAW no.',w:1.3,b:1},{t:'Manual',w:1},{t:'Customer',w:2.6},{t:'Method',w:1,muted:1},{t:'Inv.',w:.6,r:1,muted:1},{t:'Discount',w:1.4,r:1},{t:'Collected',w:1.6,r:1,b:1}],
     rows:D.rin.map(x=>[niceDate(x.date),x.no||'-',x.manual||'-',x.cu,methodName(x.method)+(x.cheque?' '+(x.cheque.no||''):''),String((x.lines||[]).length),x.discount?-x.discount:0,x.amount]),
