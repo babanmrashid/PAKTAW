@@ -36,6 +36,7 @@
 </script>
 
 <title>PAKTAW</title>
+<script>/* look */try{(function(){var L=JSON.parse(localStorage.getItem('paktaw_look')||'{}');if(L.style==='soft'){document.documentElement.setAttribute('data-style','soft')}})()}catch(e){}</script>
 <meta name="claude:search" content="A mobile app for a pharmaceutical sales rep to reconcile customer account statements, receive payments with receipts, send collected money to the company and build reports. Green and white phone-style interface with lists, sheets and PDF exports. Similar to an accounts-receivable or collections tracker.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1077,6 +1078,143 @@ html::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 #list .rt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li .t{overflow:hidden;text-overflow:ellipsis}
 .bkbanner b{font-size:15px!important;font-weight:600!important}
+/* =====================================================================
+   v80 · SOFT style (neumorphism). Only active with data-style="soft".
+   Colours come from --s-bg (surface) and --s-ac (accent), set in JS.
+   ===================================================================== */
+html:root[data-style="soft"]{
+  --bg:var(--s-bg);--ink:var(--s-ink);--muted:var(--s-muted);--faint:var(--s-faint);--line:var(--s-line);
+  --brand:var(--s-ac-text);--fill-brand:var(--s-ac);--info:var(--s-ac-text);--ret:var(--s-ret);--warn:var(--s-warn);
+  --ret-soft:color-mix(in srgb,var(--s-ret) 15%,transparent);--warn-soft:color-mix(in srgb,var(--s-warn) 15%,transparent);--info-soft:color-mix(in srgb,var(--s-ac-text) 14%,transparent);
+  --mint-soft:color-mix(in srgb,var(--s-ac) 16%,transparent);
+  --surface:var(--s-bg);--surface-2:var(--s-bg);--hero:transparent;--hero-ink:var(--s-ink);
+  --g-fill:var(--s-bg);--g-line:transparent;--g-hi:transparent;--g-shadow:none;--g-blur:none;--g-sheet:var(--s-bg);--g-inner:var(--s-bg);--field:none;
+  --raise:7px 7px 16px var(--s-lo),-7px -7px 16px var(--s-hi);
+  --raise-sm:4px 4px 9px var(--s-lo),-4px -4px 9px var(--s-hi);
+  --press:inset 4px 4px 9px var(--s-lo),inset -4px -4px 9px var(--s-hi);
+  --press-sm:inset 2px 2px 5px var(--s-lo),inset -2px -2px 5px var(--s-hi);
+  color-scheme:var(--s-scheme)}
+html:root[data-style="soft"] body{background:var(--s-bg)!important;color:var(--s-ink)}
+html:root[data-style="soft"]::before{background:var(--s-bg)!important}
+/* raised surfaces */
+html:root[data-style="soft"] :is(.card,.hero,.tile,.kpi,.goal,.bkbanner,.odbanner,#list,.upl,.ggrp,.cxbal,.xopt,.quick button,.selbar,.iconbtn,.xbtn,.shbtn,.cxav,.cxa>svg,.cxa>.ico){
+  background:var(--s-bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0!important;box-shadow:var(--raise)!important;color:var(--s-ink)}
+html:root[data-style="soft"] :is(.iconbtn,.xbtn,.shbtn,.cxav,.cxa>svg,.cxa>.ico,.quick button){box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] :is(.iconbtn,.xbtn,.shbtn,.quick button,.cxa):active,html:root[data-style="soft"] .cxa:active>svg{box-shadow:var(--press)!important}
+/* pressed-in wells: things that sit inside a card */
+html:root[data-style="soft"] :is(.hs,.kt,.stile,.gfoot>div,.bkstat>div,.odsum>div,.calc,.rcpt,.cohead,.sendsteps,.restore,.vernone,.chg,.issbox,.draftbar,.limwarn,.retbox,.inlineiss,.nudge,.homesearch){
+  background:var(--s-bg)!important;border:0!important;box-shadow:var(--press)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root[data-style="soft"] .menu{background:var(--s-bg)!important;border:0!important;box-shadow:var(--raise-sm)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root[data-style="soft"] .sheet :is(.menu,.xopt,.ggrp,.cxbal,.card){background:var(--s-bg)!important;box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] .sheet :is(.rcpt,.calc,.cohead,.sendsteps){background:var(--s-bg)!important;box-shadow:var(--press)!important}
+html:root[data-style="soft"] :is(.li,.grow2,.mi,#list>.row){background:transparent!important;border-color:var(--s-line)!important}
+/* type: big numbers light and calm */
+html:root[data-style="soft"] :is(.hero .big,.cxbig,#hOut,#iNet,.mhero .big){font-weight:500!important;letter-spacing:-.04em!important}
+html:root[data-style="soft"] .vtitle{font-weight:700}
+/* buttons */
+html:root[data-style="soft"] .btn:not(.pri):not(.danger),html:root[data-style="soft"] .sheet .btn:not(.pri):not(.danger){background:var(--s-bg)!important;border:0!important;box-shadow:var(--raise-sm)!important;color:var(--s-ac-text)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root[data-style="soft"] .btn:not(.pri):not(.danger):active{box-shadow:var(--press)!important}
+html:root[data-style="soft"] :is(.btn.pri,.selbar .btn.pri,#fMatchT.on,.cxa.pri>svg,.cxa.pri>.ico){background:var(--s-ac)!important;color:var(--s-on-ac)!important;border:0!important;box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] .btn.pri:active{box-shadow:inset 3px 3px 7px rgba(0,0,0,.25),inset -2px -2px 6px rgba(255,255,255,.18)!important}
+html:root[data-style="soft"] :is(.btn.danger:not(.ghost),.btn.pri.danger){background:var(--fill-ret)!important;color:#fff!important;box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] :is(.btn.ghost.danger,.btn.danger.ghost){color:var(--ret)!important}
+/* chips, segmented controls and tabs: a pressed track with a raised selection */
+html:root[data-style="soft"] :is(.chip,.chipbtn,.odchip){background:var(--s-bg)!important;border:0!important;box-shadow:var(--raise-sm)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--s-ink)!important}
+html:root[data-style="soft"] :is(.chip.on,.odchip[aria-pressed="true"]){background:var(--s-bg)!important;box-shadow:var(--press)!important;color:var(--s-ac-text)!important;font-weight:600!important}
+html:root[data-style="soft"] .odchip[aria-pressed="true"]{color:var(--ret)!important}
+html:root[data-style="soft"] :is(.seg,.sheet .seg,.tabs){background:var(--s-bg)!important;border:0!important;box-shadow:var(--press)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root[data-style="soft"] :is(.seg button,.tabs button){color:var(--s-muted)!important;background:transparent!important;box-shadow:none!important}
+html:root[data-style="soft"] :is(.seg button[aria-pressed="true"],.tabs button[aria-selected="true"],.tabs button[aria-pressed="true"],.tabs button.on){background:var(--s-bg)!important;color:var(--s-ink)!important;box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] .tabs .tc{background:transparent!important;color:var(--s-ac-text)!important}
+/* fields */
+html:root[data-style="soft"] :is(.inp,select.inp,textarea.inp){background:var(--s-bg)!important;border:0!important;box-shadow:var(--press)!important;color:var(--s-ink)!important}
+html:root[data-style="soft"] .inp:focus{outline:2px solid color-mix(in srgb,var(--s-ac) 55%,transparent)!important;outline-offset:2px}
+html:root[data-style="soft"] .homesearch{color:var(--s-muted)!important}
+/* icons: raised tiles, glyph in colour */
+html:root[data-style="soft"] :is(.hic,.qi,.av,.tico,.bkic,.mic){background:var(--s-bg)!important;box-shadow:var(--raise-sm)!important;color:var(--s-ac-text)!important;border:0!important}
+html:root[data-style="soft"] .gic{background:var(--s-bg)!important;box-shadow:var(--raise-sm)!important;color:var(--s-ac-text)!important}
+html:root[data-style="soft"] .gic.green{color:#1F9D6B!important}html:root[data-style="soft"] .gic.blue{color:#3A7BE0!important}html:root[data-style="soft"] .gic.red{color:#D94545!important}
+html:root[data-style="soft"] .gic.amber{color:#D88A12!important}html:root[data-style="soft"] .gic.purple{color:#8657E8!important}html:root[data-style="soft"] .gic.grey{color:var(--s-muted)!important}
+html:root[data-style="soft"] :is(.gic.wa,.gic.xlsg){color:#1FA855!important}
+html:root[data-style="soft"] .odic{background:var(--s-bg)!important;color:var(--ret)!important;box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] .mic img{border-radius:inherit}
+/* progress */
+html:root[data-style="soft"] :is(.capsule,.gbar,.minibar,.limbar,.track,.cxprog){background:var(--s-bg)!important;box-shadow:var(--press-sm)!important}
+html:root[data-style="soft"] :is(.minibar i,.limbar i,.gbar i,.cxprog i){background:var(--s-ac)!important}
+/* tab bar: raised bar, the open page pressed in */
+html:root[data-style="soft"] .nav{background:var(--s-bg)!important;border:0!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:var(--raise)!important}
+html:root[data-style="soft"] .nav a{color:var(--s-muted)!important}
+html:root[data-style="soft"] .nav a[aria-current="page"]{background:var(--s-bg)!important;color:var(--s-ac-text)!important;box-shadow:var(--press)!important}
+/* sheets */
+html:root[data-style="soft"] .scrim{background:rgba(0,0,0,.18)!important}
+html:root[data-style="soft"] :is(.sheet,.sheet:has(.ggrp),.sheet:has(.cxbal)){background:var(--s-bg)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-top:0!important;box-shadow:0 -12px 34px var(--s-lo)!important}
+html:root[data-style="soft"] .sx{background:var(--s-bg)!important;box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] .err{background:var(--s-bg)!important;box-shadow:var(--press)!important}
+html:root[data-style="soft"] .toast{background:var(--s-ink)!important;color:var(--s-bg)!important}
+/* v81 · Soft: every coloured detail follows the chosen colours */
+html:root[data-style="soft"]{--ok:var(--s-ac-text);--mint:var(--s-ac);--brand-soft:var(--mint-soft);--hero:var(--s-bg);--hero-ink:var(--s-ink)}
+html:root[data-style="soft"] :is(input[type="checkbox"],input[type="radio"],input[type="range"]){accent-color:var(--s-ac)!important}
+/* match buttons ✓ / ✗ when checking with the customer */
+html:root[data-style="soft"] .mb{background:var(--s-bg)!important;border:0!important;box-shadow:var(--raise-sm)!important;color:var(--s-muted)!important}
+html:root[data-style="soft"] .mb.ok.on{background:var(--s-ac)!important;color:var(--s-on-ac)!important;box-shadow:var(--press-sm)!important}
+html:root[data-style="soft"] .mb.bad.on{background:var(--fill-ret)!important;color:#fff!important;box-shadow:var(--press-sm)!important}
+html:root[data-style="soft"] .okc{color:var(--s-ac-text)!important}
+html:root[data-style="soft"] .badc{color:var(--s-ret)!important}
+html:root[data-style="soft"] .pick label.l-ok{box-shadow:inset 4px 0 0 var(--s-ac)!important}
+html:root[data-style="soft"] .pick label.l-bad{box-shadow:inset 4px 0 0 var(--s-ret)!important}
+html:root[data-style="soft"] .pick label.pkrow.sel{background:color-mix(in srgb,var(--s-ac) 9%,var(--s-bg))!important}
+html:root[data-style="soft"] .pick{background:var(--s-bg)!important;border:0!important;box-shadow:var(--press)!important}
+html:root[data-style="soft"] .pick label{border-color:var(--s-line)!important}
+/* small action buttons inside rows */
+html:root[data-style="soft"] .idisc{border:0!important;color:var(--s-ac-text)!important;background:var(--s-bg)!important;box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] :is(.nudge,.bulkbtn){border:0!important;background:var(--s-bg)!important;box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] .addret{border:0!important;background:var(--s-bg)!important;box-shadow:var(--raise-sm)!important;color:var(--s-ret)!important}
+html:root[data-style="soft"] :is(.drop,.photo,.xadd){border:0!important;background:var(--s-bg)!important;box-shadow:var(--press)!important}
+html:root[data-style="soft"] .cchip{border:0!important;background:var(--s-bg)!important;box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] :is(.cchip.set,.cchip.late){box-shadow:var(--press-sm)!important;background:var(--s-bg)!important}
+html:root[data-style="soft"] .cchip.wa2{background:var(--s-ac)!important;color:var(--s-on-ac)!important}
+html:root[data-style="soft"] .cchip.wa2 .ico{color:var(--s-on-ac)!important}
+html:root[data-style="soft"] .selmix .w{color:var(--s-ret)!important}
+/* bars and progress */
+html:root[data-style="soft"] .gbar.done i{background:var(--s-ac)!important}
+html:root[data-style="soft"] [style*="background:#4fe0b5"]{background:var(--s-ac)!important}html:root[data-style="soft"] [style*="--c:#4fe0b5"]{--c:var(--s-ac)!important}
+html:root[data-style="soft"] #hCap i+i{background:color-mix(in srgb,var(--s-muted) 35%,var(--s-bg))!important}
+html:root[data-style="soft"] .xtrack{background:var(--s-bg)!important;box-shadow:var(--press-sm)!important}
+html:root[data-style="soft"] .xtrack i{background:var(--s-ac)!important}
+html:root[data-style="soft"] .kt.good{border-left-color:var(--s-ac)!important}html:root[data-style="soft"] .kt.mid{border-left-color:var(--s-warn)!important}html:root[data-style="soft"] .kt.bad{border-left-color:var(--s-ret)!important}
+/* expense type badges: one accent instead of a colour per type */
+html:root[data-style="soft"] [style*="--xc"]{--xc:var(--s-ac-text)!important}
+html:root[data-style="soft"] .xbadge{background:var(--s-bg)!important;color:var(--s-ac-text)!important;box-shadow:var(--raise-sm)!important;border:0!important}
+/* file and app icons take the soft colours too */
+html:root[data-style="soft"] .xi{border-color:color-mix(in srgb,var(--s-muted) 45%,transparent)!important}
+html:root[data-style="soft"] .xi::after{background:linear-gradient(225deg,var(--s-bg) 0 50%,var(--s-hi) 50%)!important;border-color:color-mix(in srgb,var(--s-muted) 45%,transparent)!important}
+html:root[data-style="soft"] .xi.pdf{--xc:var(--s-ret)!important}
+html:root[data-style="soft"] .xi.xls{--xc:var(--s-ac)!important}
+html:root[data-style="soft"] :is(.xi.pdf,.xi.xls){background:linear-gradient(to bottom,var(--s-hi) 0 44%,var(--xc) 44% 72%,var(--s-hi) 72%)!important;color:var(--s-on-ac)!important}
+html:root[data-style="soft"] .xi.pdf{color:#fff!important}
+html:root[data-style="soft"] .xi.wa{background:var(--s-bg)!important;box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] :is(.xi.wa .ico,.xi.wa svg){color:var(--s-ac-text)!important}
+html:root[data-style="soft"] :is(.gic,.gic.green,.gic.blue,.gic.red,.gic.amber,.gic.purple,.gic.wa,.gic.xlsg){color:var(--s-ac-text)!important;background:var(--s-bg)!important}
+html:root[data-style="soft"] .gic.red{color:var(--s-ret)!important}
+html:root[data-style="soft"] .gic.grey{color:var(--s-muted)!important}
+html:root[data-style="soft"] .btn.wa{background:var(--s-ac)!important;color:var(--s-on-ac)!important;border:0!important;box-shadow:var(--raise-sm)!important}
+html:root[data-style="soft"] .p-chk{background:var(--s-ac)!important;color:var(--s-on-ac)!important}
+html:root[data-style="soft"] :is(.p-lim,.p-od){background:var(--fill-ret)!important;color:#fff!important}
+/* Appearance screen */
+.lookopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 14px}
+.lookopt{border-radius:20px;padding:10px;border:2px solid transparent;background:rgba(118,128,124,.10);display:grid;gap:8px;text-align:left;font:inherit;color:inherit}
+.lookopt[aria-pressed="true"]{border-color:var(--fill-brand)}
+.lookopt b{font-size:15px}.lookopt span{font-size:12px;color:var(--muted)}
+.lookpv{height:92px;border-radius:14px;position:relative;overflow:hidden}
+.lookpv i{position:absolute;border-radius:10px}
+.swrow{display:flex;flex-wrap:wrap;gap:12px;margin:8px 0 16px}
+.sw{width:40px;height:40px;border-radius:50%;border:0;padding:0;position:relative;box-shadow:0 0 0 1px rgba(0,0,0,.10) inset}
+.sw[aria-pressed="true"]::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2.5px solid var(--fill-brand)}
+.sw.custom{display:grid;place-items:center;background:conic-gradient(red,orange,yellow,lime,cyan,blue,magenta,red)}
+.sw.custom input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+html:root[data-style="soft"] .lookopt{background:var(--s-bg);box-shadow:var(--raise-sm)}
+html:root[data-style="soft"] .lookopt[aria-pressed="true"]{box-shadow:var(--press);border-color:transparent}
+html:root[data-style="soft"] .sw{box-shadow:var(--raise-sm)}
 </style>
 
 <div class="app">
@@ -1421,7 +1559,7 @@ function rebuild(){S._gen=(S._gen||0)+1;
 }
 
 /* ================= icons ================= */
-const IC={camera:'<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.6l1.5-2.2h6.8L16.9 6h1.6A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.6"/>',handwrite:'<path d="M15.5 3.5a2.1 2.1 0 0 1 3 3L8 17l-4 1 1-4z"/><path d="M13.5 5.5l3 3"/><path d="M3 21.5c2.2-1.6 3.6-1.6 4.4 0s2.2 1.6 4.4 0 3.6-1.6 4.4 0 2.6 1 4.8-.4"/>',
+const IC={palette:'<path d="M12 3a9 9 0 0 0 0 18c1.4 0 2-1 2-2 0-1.3-1-1.5-1-2.7 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.5 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.2" r="1.2"/><circle cx="15.2" cy="7.6" r="1.2"/>',camera:'<path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.6l1.5-2.2h6.8L16.9 6h1.6A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.6"/>',handwrite:'<path d="M15.5 3.5a2.1 2.1 0 0 1 3 3L8 17l-4 1 1-4z"/><path d="M13.5 5.5l3 3"/><path d="M3 21.5c2.2-1.6 3.6-1.6 4.4 0s2.2 1.6 4.4 0 3.6-1.6 4.4 0 2.6 1 4.8-.4"/>',
  home:'<path d="M3.5 10.2 12 3.5l8.5 6.7"/><path d="M5.5 8.8V19a1.5 1.5 0 0 0 1.5 1.5h3.2v-5.2h3.6v5.2H17a1.5 1.5 0 0 0 1.5-1.5V8.8"/>',
  receipt:'<path d="M6 2.8h12a1 1 0 0 1 1 1v17l-2.4-1.5-2.3 1.5-2.3-1.5-2.3 1.5-2.3-1.5L5 20.8v-17a1 1 0 0 1 1-1z"/><path d="M9 7.5h6M9 11h6M9 14.5h3.5"/>',
  wallet:'<path d="M4 7.5V18a2 2 0 0 0 2 2h13a1 1 0 0 0 1-1v-3"/><path d="M20 12V9a1 1 0 0 0-1-1H6a2 2 0 0 1 0-4h11v4"/><path d="M15.5 12H21v4h-5.5a2 2 0 0 1 0-4z"/>',
@@ -3187,10 +3325,56 @@ function openOverdue(){
 
 /* ================= settings & backup ================= */
 async function saveMeta(patch){const m=Object.assign({},S.meta||{},patch);S.meta=m;await Store.put('meta',m)}
+
+/* ===== Appearance: Standard (glass) or Soft (neumorphism) — a per-device choice, never stored with your data ===== */
+const LOOK_BG=[['Pearl','#E6EAF0'],['Cloud','#ECEEF1'],['Sand','#EEE8E0'],['Mint','#E1ECE7'],['Sky','#E0E8F2'],['Blush','#F1E6E8'],['Slate','#2B3038'],['Night','#1F2326']];
+const LOOK_AC=[['Coral','#E8603C'],['Green','#0A7A55'],['Blue','#2F6FED'],['Violet','#7B5CE0'],['Rose','#D6457E'],['Teal','#0E8C8C'],['Gold','#C08A12'],['Graphite','#4A5260']];
+function LOOK(){try{return Object.assign({style:'standard',bg:'#E6EAF0',ac:'#E8603C'},JSON.parse(localStorage.getItem('paktaw_look')||'{}'))}catch(e){return {style:'standard',bg:'#E6EAF0',ac:'#E8603C'}}}
+function saveLook(L){try{localStorage.setItem('paktaw_look',JSON.stringify(L))}catch(e){}applyLook()}
+const _hx=h=>{h=String(h||'').replace('#','');if(h.length===3)h=h.split('').map(c=>c+c).join('');const n=parseInt(h,16);return isNaN(n)?[230,234,240]:[n>>16&255,n>>8&255,n&255]};
+const _toHx=a=>'#'+a.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('');
+const _mixc=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+const _lum=a=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(a[0])+.7152*f(a[1])+.0722*f(a[2])};
+const _cr=(a,b)=>{const x=_lum(a),y=_lum(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+function applyLook(){const L=LOOK(),r=document.documentElement;
+  if(L.style!=='soft'){r.removeAttribute('data-style');['--s-ret','--s-warn','--s-bg','--s-hi','--s-lo','--s-ink','--s-muted','--s-faint','--s-line','--s-ac','--s-ac-text','--s-on-ac','--s-scheme'].forEach(k=>r.style.removeProperty(k));return}
+  r.setAttribute('data-style','soft');const bg=_hx(L.bg),ac=_hx(L.ac),dark=_lum(bg)<.25;
+  const ink=dark?[236,239,243]:[38,43,51],muted=dark?_mixc(bg,[255,255,255],.66):_mixc(bg,[20,24,30],.68);
+  const hi=dark?_mixc(bg,[255,255,255],.07):_mixc(bg,[255,255,255],.75),lo=dark?_mixc(bg,[0,0,0],.45):_mixc(bg,[60,70,90],.24);
+  // accent as text must stay readable on the surface: darken or lighten it until it reaches 4.5:1
+  const rd=(c,t)=>{let x=c.slice(),k=0;const pillBg=_mixc(bg,c,.16);while((_cr(x,bg)<t||_cr(x,pillBg)<4.5)&&k<24){x=_mixc(x,dark?[255,255,255]:[0,0,0],.12);k++}return x};
+  const at=rd(ac,5);
+  let fill=ac.slice(),onAc=_cr([255,255,255],ac)>=_cr([20,20,20],ac)?'#FFFFFF':'#141414';
+  if(Math.max(_cr([255,255,255],fill),_cr([20,20,20],fill))<4.5){let k=0;while(_cr([255,255,255],fill)<4.5&&k<20){fill=_mixc(fill,[0,0,0],.08);k++}onAc='#FFFFFF'}
+  const set=(n,v)=>r.style.setProperty(n,v);
+  set('--s-bg',_toHx(bg));set('--s-hi',_toHx(hi));set('--s-lo',_toHx(lo));set('--s-ink',_toHx(ink));set('--s-muted',_toHx(muted));set('--s-faint',_toHx(_mixc(muted,bg,.35)));
+  set('--s-line',dark?'rgba(255,255,255,.07)':'rgba(40,50,70,.09)');set('--s-ac',_toHx(fill));set('--s-ac-text',_toHx(at));set('--s-on-ac',onAc);set('--s-scheme',dark?'dark':'light');set('--s-ret',_toHx(rd(dark?[255,122,112]:[198,40,40],5)));set('--s-warn',_toHx(rd(dark?[242,180,81]:[138,83,0],5)));
+  const m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',_toHx(bg))}
+applyLook();
+function openLook(){
+  const L=LOOK();const soft=L.style==='soft';
+  const pvStd='<div class="lookpv" style="background:radial-gradient(80% 80% at 0% 0%,#7ED6AE,transparent 60%),radial-gradient(80% 80% at 100% 40%,#9DBBFF,transparent 60%),#EDF2F0"><i style="left:10px;top:12px;right:10px;height:34px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9)"></i><i style="left:10px;top:54px;width:56%;height:26px;background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.9)"></i></div>';
+  const b=_hx(L.bg),dk=_lum(b)<.25,hi=_toHx(dk?_mixc(b,[255,255,255],.07):_mixc(b,[255,255,255],.75)),lo=_toHx(dk?_mixc(b,[0,0,0],.45):_mixc(b,[60,70,90],.24));
+  const pvSoft='<div class="lookpv" style="background:'+esc(L.bg)+'"><i style="left:12px;top:12px;right:12px;height:32px;background:'+esc(L.bg)+';box-shadow:4px 4px 8px '+lo+',-4px -4px 8px '+hi+'"></i><i style="left:12px;top:56px;width:52%;height:24px;background:'+esc(L.bg)+';box-shadow:inset 3px 3px 6px '+lo+',inset -3px -3px 6px '+hi+'"></i><i style="right:14px;top:56px;width:24px;height:24px;border-radius:50%;background:'+esc(L.ac)+'"></i></div>';
+  const sw=(list,cur,key)=>list.map(([n,c])=>'<button type="button" class="sw" data-k="'+key+'" data-c="'+c+'" aria-label="'+n+'" aria-pressed="'+(cur.toLowerCase()===c.toLowerCase())+'" style="background:'+c+'"></button>').join('')+
+    '<label class="sw custom" aria-label="Choose any colour" aria-pressed="'+(!list.some(x=>x[1].toLowerCase()===cur.toLowerCase()))+'"><input type="color" data-k="'+key+'" value="'+esc(cur)+'"></label>';
+  openSheet('<h2>Appearance</h2><p class="hint" style="margin:-4px 0 8px">Only the look changes. Your data stays exactly as it is.</p>'+
+    '<div class="lookopts"><button type="button" class="lookopt" data-st="standard" aria-pressed="'+!soft+'">'+pvStd+'<b>Standard</b><span>Liquid glass</span></button>'+
+    '<button type="button" class="lookopt" data-st="soft" aria-pressed="'+soft+'">'+pvSoft+'<b>Soft</b><span>Calm raised shapes, your colours</span></button></div>'+
+    (soft?'<div class="field"><span class="lbl">Background colour</span><div class="swrow">'+sw(LOOK_BG,L.bg,'bg')+'</div></div>'+
+      '<div class="field"><span class="lbl">Accent colour</span><div class="swrow">'+sw(LOOK_AC,L.ac,'ac')+'</div></div>'+
+      '<button type="button" class="btn ghost sm" id="lkReset">Reset Soft colours</button>':'<p class="hint">Choose Soft to pick your own background and accent colours.</p>'));
+  const sh=$('sheet');
+  sh.querySelectorAll('.lookopt').forEach(x=>x.onclick=()=>{const n=LOOK();n.style=x.dataset.st;saveLook(n);openLook()});
+  sh.querySelectorAll('.sw[data-c]').forEach(x=>x.onclick=()=>{const n=LOOK();n[x.dataset.k]=x.dataset.c;saveLook(n);openLook()});
+  sh.querySelectorAll('.sw.custom input').forEach(x=>{x.oninput=()=>{const n=LOOK();n[x.dataset.k]=x.value;saveLook(n)};x.onchange=()=>openLook()});
+  const rs=$('lkReset');if(rs)rs.onclick=()=>{saveLook({style:'soft',bg:'#E6EAF0',ac:'#E8603C'});openLook()};
+}
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 79 · 21 Dec 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 81 · 28 Dec 2026</p>'+
     '<div class="menu">'+
+      '<button type="button" class="mi" id="sLook"><span class="mic">'+I('palette')+'</span><span class="grow"><b>Appearance</b><span>'+(LOOK().style==='soft'?'Soft':'Standard')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sMsg"><span class="mic">'+I('send')+'</span><span class="grow"><b>Statement message</b><span dir="auto">'+esc(msgTpl().split('\n')[1]||msgTpl()).slice(0,40)+'…</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sTy"><span class="mic">'+I('users')+'</span><span class="grow"><b>Drugstores &amp; pharmacies</b><span>Set each customer’s type by hand</span></span>'+SVG_CHEV+'</button>'+
@@ -3208,7 +3392,7 @@ function openSettings(){
     '<div class="field"><label class="lbl" for="sOd">Overdue alert</label><div class="odset"><span>Warn me when an unpaid invoice is older than</span><input class="inp num" id="sOd" type="number" inputmode="numeric" min="1" max="999" value="'+OD()+'"><span>days</span></div><p class="hint" style="margin:0">Counted from the invoice date. You’ll see a warning on Home and a red badge on each invoice.</p></div>'+
     '<div class="actions"><button class="btn pri" id="sSave">Save</button></div>',
   ()=>{setSeg('sOrd',ORD());$('sOrd').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;setSeg('sOrd',b.dataset.v);try{await saveMeta({order:b.dataset.v});toast('Invoice order saved')}catch(x){toast('Couldn’t save.')}});
-    $('sCo').onclick=()=>openCompany(openSettings);$('sTg').onclick=openTarget;$('sTy').onclick=openTypes;$('sRg').onclick=openRegions;$('sRp').onclick=openReps;if($('sDr'))$('sDr').onclick=openRemoved;$('sMsg').onclick=openMsgTpl;$('sLm').onclick=openLimits;$('sAp').onclick=openAppts;$('sHid').onclick=openHidden;$('sPin').onclick=openPin;$('sBk').onclick=openBackup;
+    $('sCo').onclick=()=>openCompany(openSettings);$('sTg').onclick=openTarget;$('sTy').onclick=openTypes;$('sRg').onclick=openRegions;$('sRp').onclick=openReps;if($('sDr'))$('sDr').onclick=openRemoved;$('sMsg').onclick=openMsgTpl;$('sLm').onclick=openLimits;$('sAp').onclick=openAppts;$('sHid').onclick=openHidden;$('sPin').onclick=openPin;$('sBk').onclick=openBackup;$('sLook').onclick=openLook;
     $('sSave').onclick=async()=>{const v=parseInt($('sOd').value,10);if(!(v>=1&&v<=999)){toast('Enter a number of days between 1 and 999.');return}
       try{await saveMeta({overdueDays:v});closeSheet();render();toast('Overdue alert set to '+v+' days')}catch(e){toast('Couldn’t save. Try again.')}}});
 }
