@@ -1200,6 +1200,15 @@ html:root[data-style="soft"] .gic.grey{color:var(--s-muted)!important}
 html:root[data-style="soft"] .btn.wa{background:var(--s-ac)!important;color:var(--s-on-ac)!important;border:0!important;box-shadow:var(--raise-sm)!important}
 html:root[data-style="soft"] .p-chk{background:var(--s-ac)!important;color:var(--s-on-ac)!important}
 html:root[data-style="soft"] :is(.p-lim,.p-od){background:var(--fill-ret)!important;color:#fff!important}
+/* v82 · segmented filters always span the full width, options share it evenly */
+.seg{display:flex!important;width:100%;box-sizing:border-box;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.seg::-webkit-scrollbar{display:none}
+.seg>button{flex:1 0 auto;white-space:nowrap;justify-content:center;text-align:center}
+.mchips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:-2px 0 4px}
+.mchips .chip{min-height:36px;justify-content:center;white-space:nowrap;padding:0 8px!important;font-size:14px!important;min-width:0}
+.mchips .chip.on .tc{background:rgba(255,255,255,.22)!important;color:inherit!important}
+.mchips .chip .ico{width:16px;height:16px}
+.mchips .tc{font-size:11px;font-weight:700;opacity:.85}
 /* Appearance screen */
 .lookopts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:6px 0 14px}
 .lookopt{border-radius:20px;padding:10px;border:2px solid transparent;background:rgba(118,128,124,.10);display:grid;gap:8px;text-align:left;font:inherit;color:inherit}
@@ -1343,6 +1352,7 @@ html:root[data-style="soft"] .sw{box-shadow:var(--raise-sm)}
       <button class="btn ghost" data-act="appts"><i data-ic="bell"></i>Appointments <span class="tc num" id="apCnt"></span></button>
     </div>
     <div class="filterrow"><div class="seg" id="mSeg"><button type="button" data-v="all" aria-pressed="true">All</button><button type="button" data-v="in" aria-pressed="false">Received</button><button type="button" data-v="out" aria-pressed="false">Sent</button><button type="button" data-v="cheque" aria-pressed="false">Cheques</button></div></div>
+    <div class="mchips" id="mChips"></div>
     <div id="mList" class="dgroups"></div>
   </section>
 
@@ -2345,6 +2355,10 @@ function updateSel(){
   $('issSel').textContent=S.tab==='issues'?'Edit issue':'Report issue';$('unIss').hidden=!vis.some(i=>i.iss);
   $('recvSel').hidden=S.tab==='paid';
 }
+function mfOk(x,f,sm){if(!f||f==='all')return true;if(f==='cheque')return !!x.cheque;
+  if(f==='draft')return x.status==='draft';if(f==='partial')return x.type==='in'&&!!(x.partial||x.agreed)&&x.status!=='draft';
+  if(f==='unsent')return x.type==='in'&&x.status!=='draft'&&!x.bounced&&unsentOf(x,sm)>0.5;
+  return x.type===f}
 function renderMoney(){
   setSeg('mSeg',S.mf);
   const rec=S.money.filter(x=>x.type==='in'),sent=S.money.filter(x=>x.type==='out');
@@ -2353,13 +2367,16 @@ function renderMoney(){
   $('mInS').textContent=rec.length+' payments';$('mOutS').textContent=sent.length+' transfers';
   $('chqCnt').textContent=chequesPending().length||'';$('prCnt').textContent=promisesList().length||'';$('apCnt').textContent=apptsList().length||'';
   bind($('mCash').parentElement,()=>{S.mf='all';render()});bind($('mIn').parentElement,()=>{S.mf='in';render()});bind($('mOut').parentElement,()=>{S.mf='out';render()});
-  const list=S.moneyAll.filter(x=>S.mf==='all'||(S.mf==='cheque'?!!x.cheque:x.type===S.mf));
+  {const sm=sentMap();const n={unsent:S.moneyAll.filter(x=>mfOk(x,'unsent',sm)).length,partial:S.moneyAll.filter(x=>mfOk(x,'partial')).length,draft:S.moneyAll.filter(x=>mfOk(x,'draft')).length};
+   $('mChips').innerHTML=[['unsent','send','Not sent'],['partial','hourglass','Partial'],['draft','edit','Drafts']].map(([v,ic,l])=>'<button type="button" class="chip'+(S.mf===v?' on':'')+'" data-mf="'+v+'" aria-pressed="'+(S.mf===v)+'">'+I(ic)+l+' <span class="tc num">'+n[v]+'</span></button>').join('');
+   $('mChips').querySelectorAll('[data-mf]').forEach(b=>b.onclick=()=>{S.mf=S.mf===b.dataset.mf?'all':b.dataset.mf;render()})}
+  const list=S.moneyAll.filter(x=>mfOk(x,S.mf));
   const g={};list.forEach(x=>(g[x.date||'']=g[x.date||'']||[]).push(x));
   const yd=iso(new Date(Date.now()-864e5));
   const dl=d=>d===today()?'Today':d===yd?'Yesterday':d?new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}):'No date';
   $('mList').innerHTML=list.length?Object.keys(g).sort().reverse().map(d=>{const net=g[d].reduce((a,x)=>a+(x.bounced?0:x.type==='in'?x.amount:-x.amount),0);
     return '<div class="dgroup"><div class="dhead"><span>'+dl(d)+'</span><span class="num">'+(net>=0?'+':'−')+fmt(Math.abs(net))+'</span></div><div class="card flat">'+g[d].map(moneyRow).join('')+'</div></div>'}).join('')
-    :'<div class="card"><div class="empty"><span class="eic">'+I('inbox')+'</span><b>Nothing recorded</b><span>Use the buttons above to record money in or out.</span></div></div>';
+    :'<div class="card"><div class="empty"><span class="eic">'+I('inbox')+'</span><b>'+(({unsent:'Everything is sent',partial:'No partly received payments',draft:'No drafts',cheque:'No cheques'})[S.mf]||'Nothing recorded')+'</b><span>'+(({unsent:'Every payment you received has been sent to the company.',partial:'Payments where only part of the agreed amount was received appear here.',draft:'Receipts you save as draft appear here until you approve them.'})[S.mf]||'Use the buttons above to record money in or out.')+'</span></div></div>';
 }
 function reportData(range,cust){
   const r=range||periodRange(S.period);
@@ -3372,7 +3389,7 @@ function openLook(){
 }
 function openSettings(){
   const C=S.company||{};const lb=S.meta&&S.meta.lastBackup;
-  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 81 · 28 Dec 2026</p>'+
+  openSheet('<h2>Settings</h2><p class="hint" style="margin:-4px 0 4px">PAKTAW version 82 · 28 Dec 2026</p>'+
     '<div class="menu">'+
       '<button type="button" class="mi" id="sLook"><span class="mic">'+I('palette')+'</span><span class="grow"><b>Appearance</b><span>'+(LOOK().style==='soft'?'Soft':'Standard')+'</span></span>'+SVG_CHEV+'</button>'+
       '<button type="button" class="mi" id="sCo"><span class="mic">'+(C.logo?'<img src="'+esc(imgSrc(C.logo))+'" alt="">':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M8 8h3M8 12h3M8 16h3M3 21h18"/></svg>')+'</span><span class="grow"><b>Company details</b><span>'+esc(C.name||'Logo, name and phone for exports')+'</span></span>'+SVG_CHEV+'</button>'+
@@ -4884,7 +4901,7 @@ $('resetNo').addEventListener('click',()=>{$('resetConfirm').hidden=true});
 $('resetYes').addEventListener('click',async()=>{$('resetConfirm').hidden=true;
   for(const id of Object.keys(Store.cache)){if(id==='company')continue;try{await Store.del(id)}catch(x){}}
   S.headers=[];S.rows=[];S.known={};S.paid={};S.money=[];S.excluded=null;S.sel.clear();rebuild();toast('All invoices and receipts cleared. Company details kept.')});
-$('mExport').addEventListener('click',()=>{const list=S.money.filter(x=>S.mf==='all'||x.type===S.mf);const t=S.mf==='in'?'Payments received':S.mf==='out'?'Sent to company':'Money in and out';exportList(t,'All dates',[],list)});
+$('mExport').addEventListener('click',()=>{const list=S.moneyAll.filter(x=>x.status!=='draft'||S.mf==='draft').filter(x=>mfOk(x,S.mf));const t=({in:'Payments received',out:'Sent to company',cheque:'Cheques',unsent:'Received, not sent to company',partial:'Partly received payments',draft:'Draft receipts'})[S.mf]||'Money in and out';exportList(t,'All dates',[],list)});
 $('invExport').addEventListener('click',()=>{const t={due:'Unpaid invoices',issues:'Invoices with issues',paid:'Settled invoices'}[S.tab];const f=[S.it!=='all'?(S.it==='sale'?'Sales only':'Returns only'):'',S.ctf!=='all'?(S.ctf==='pharmacy'?'Pharmacies':'Warehouses'):'',S.q?'Search: '+S.q:''].filter(Boolean).join(', ');
   if(S.tab==='issues'&&!f)return exportReport('issues');exportList(t,f||'All customers',S.visible||[],[])});
 
